@@ -136,15 +136,7 @@ static void trif(int x0, int y0, int x1, int y1, int x2, int y2, int c) {
 }
 /* 3x5 font */
 static const char *FONT = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
-static const char *GLY[] = {
-  "000000000000000", "010010010000010", "101101000000000", "101111101111101", "011110010011110", "101001010100101", "010101010101011", "010010000000000",
-  "001010010010001", "100010010010100", "000101010101000", "000010111010000", "000000000010100", "000000111000000", "000000000000010", "001001010100100",
-  "111101101101111", "010110010010111", "111001111100111", "111001011001111", "101101111001001", "111100111001111", "111100111101111", "111001010010010",
-  "111101111101111", "111101111001111", "000010000010000", "000010000010100", "001010100010001", "000111000111000", "100010001010100", "111001011000010",
-  "010101111100011", "010101111101101", "110101110101110", "011100100100011", "110101101101110", "111100110100111", "111100110100100", "011100101101011",
-  "101101111101101", "111010010010111", "001001001101010", "101101110101101", "100100100100111", "101111111101101", "110101101101101", "010101101101010",
-  "110101110100100", "010101101110011", "110101110101101", "011100010001110", "111010010010010", "101101101101111", "101101101101010", "101101111111101",
-  "101101010101101", "101101010010010", "111001010100111", "110100100100110", "100100010001001", "011001001001011", "010111101000000", "000000000000111" };
+static const unsigned short *glyData;   /* 65 glyphs of 15 bits, top left first (data.bin) */
 static int glyph(char ch) { if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32); if (ch == '{') return 64; for (int i = 0; FONT[i]; i++) if (FONT[i] == ch) return i; return 0; }
 /* Text: the 3x5 glyphs are smoothed up to 6x10 with Scale2x, in an 8x12 cell. sc multiplies that (sc 2 = 16x24). */
 static u8 (*MED__p)[65][10];
@@ -152,9 +144,9 @@ static u8 (*MED__p)[65][10];
  static int medReady = 0;
 static void build_med(void) {
   for (int gi = 0; gi < 65; gi++) {
-    const char *g = gi < 64 ? GLY[gi] : "000111111010000";
+    int g = glyData[gi];
     for (int r = 0; r < 5; r++) for (int c = 0; c < 3; c++) {
-      #define GP(rr, cc) (((rr) < 0 || (rr) > 4 || (cc) < 0 || (cc) > 2) ? 0 : g[(rr) * 3 + (cc)] == '1')
+      #define GP(rr, cc) (((rr) < 0 || (rr) > 4 || (cc) < 0 || (cc) > 2) ? 0 : (g >> (14 - ((rr) * 3 + (cc))) & 1))
       int E = GP(r, c), B = GP(r - 1, c), H = GP(r + 1, c), D = GP(r, c - 1), F = GP(r, c + 1);
       int e0 = (D == B && B != F && D != H) ? D : E, e1 = (B == F && B != D && F != H) ? F : E;
       int e2 = (D == H && D != B && H != F) ? D : E, e3 = (H == F && D != H && B != F) ? F : E;
@@ -233,7 +225,6 @@ typedef struct {
   u8 backdrop, root, minor, prog;
   u32 seed;
   float speed;
-  const char *lvl;
 } Song;
 
 /* Pattern letters (spaces are ignored). Run: . rest  , short rest  s spike  d two spikes  t three spikes
@@ -242,20 +233,15 @@ typedef struct {
  * Kite: h/H floor pillar  l/L ceiling pillar  y squeeze  z zigzag  s floor spikes  S ceiling spikes  K back to running
  * Flip: s floor spikes  S ceiling spikes  g floor gap  G ceiling gap  F back to running */
 static const Song SONGS[NLEV] = {
-  { "ATTIC LULLABY", "EASY", { NIGHT, DMAG, DBROWN, DBROWN, BROWN, INK }, TAN, SAND, BROWN, DESERT, SAND, BROWN, LGREY, WHITE, ORANGE, 0, 60, 0, 0, 11, 128.f,
-    ". . . . s . . s . . s . s . . d . . s . s . . b . . b . s . . d . . u . s . . n . . g . . s . g . . o d . . s . . b . s . . u . . u . . n . n . . p . . s . . d . s . . g . . o p . . t . . s . s . . u . d . n . . g . s . . b . b . . O p . . s . s . d . . t . . . ." },
-  { "CLOCKWORK TICK", "NORMAL", { INK, NIGHT, NIGHT, SLATE, SLATE, INK }, STEEL, GREYB, SLATE, RGREY, LGREY, RDARK, YELLOW, PYELLOW, YELLOW, 1, 62, 1, 4, 23, 136.f,
-    ". . . . s . d . . b . e . . u . s . n . . r . . s . s . . r . . d . . P . s . . n . n . n . . t . . o r . . v . . g . s . . p . . e . . r . s . . u . u . . d . . n . n . . t . s . . o P . . s . n . . g . r . . v . . d . s . . t . . O r . . s . . . ." },
-  { "PAPER GARDEN", "NORMAL", { PSKY, PSKY, SKY, SKY, BLUE, DBLUE }, DGREEN, GREEN, INK, PINK, WHITE, DMAG, WHITE, PSKY, PINK, 2, 65, 0, 1, 37, 140.f,
-    ". . . . s . s . . d . . b . . k . . . h . . l . . h . . . l . . h . l . . o y . . . s . S . . h . K . . . s . d . . r . . g . . k . . h . l . h . l . . z . . y . y . . O H . . L . . K . . . t . . p . . s . d . . k . . h . L . H . l . . y . . s . S . . o h . . K . . . s . . . ." },
-  { "GUTTER RAG", "HARD", { INK, NIGHT, DBLUE, DBLUE, SLATE, INK }, RDARK, RGREY, INK, BLUE, SKY, DBLUE, CYAN, WHITE, CYAN, 3, 57, 1, 2, 41, 148.f,
-    ". . . . s . d . . f . . . s . . S . . s . . S . . . g . . G . . F . . s . r . . b . . f . . s . . S . . o s . . S . g . . S . s . . F . . d . . t . . k . . h . l . y . . K . . f . . s . S . s . S . . O g . . G . . F . . d . . r . . o t . . . ." },
-  { "MOON WALTZ", "HARD", { INK, NIGHT, DMAG, DMAG, NIGHT, INK }, DMAG, PURPLE, INK, LILAC, WHITE, PURPLE, PYELLOW, WHITE, LILAC, 4, 64, 0, 3, 53, 152.f,
-    ". . . . d . s . e . . r . . v . . u . s . n . . k . . z . y . . h . L . . K . . f . . s . S . g . G . . F . . o r . . t . . P . e . . n . n . n . . k . . l . h . y . y . . O L . . H . . K . . t . . r . . v . . f . . s . . S . . s . S . . G . . o F . . d . . p . . t . . . ." },
-  { "MIDNIGHT CHIME", "HARDER", { INK, INK, NIGHT, NIGHT, DMAG, INK }, DRED, RED, INK, RDARK, RGREY, INK, ORANGE, YELLOW, RED, 5, 59, 1, 5, 67, 164.f,
-    ". . . . t . e . . v . . r . . d . s . . P . t . . n . n . n . . k . . z . y . . H . L . z . . K . . f . . s . S . s . S . . o g . G . . F . . r . . v . . e . . t . . k . . y . y . . o L . H . . K . . u . t . . n . . r . . f . . S . s . . G . g . . O s . S . . F . . p . . t . . d . . . ." },
+  { "ATTIC LULLABY", "EASY", { NIGHT, DMAG, DBROWN, DBROWN, BROWN, INK }, TAN, SAND, BROWN, DESERT, SAND, BROWN, LGREY, WHITE, ORANGE, 0, 60, 0, 0, 11, 128.f },
+  { "CLOCKWORK TICK", "NORMAL", { INK, NIGHT, NIGHT, SLATE, SLATE, INK }, STEEL, GREYB, SLATE, RGREY, LGREY, RDARK, YELLOW, PYELLOW, YELLOW, 1, 62, 1, 4, 23, 136.f },
+  { "PAPER GARDEN", "NORMAL", { PSKY, PSKY, SKY, SKY, BLUE, DBLUE }, DGREEN, GREEN, INK, PINK, WHITE, DMAG, WHITE, PSKY, PINK, 2, 65, 0, 1, 37, 140.f },
+  { "GUTTER RAG", "HARD", { INK, NIGHT, DBLUE, DBLUE, SLATE, INK }, RDARK, RGREY, INK, BLUE, SKY, DBLUE, CYAN, WHITE, CYAN, 3, 57, 1, 2, 41, 148.f },
+  { "MOON WALTZ", "HARD", { INK, NIGHT, DMAG, DMAG, NIGHT, INK }, DMAG, PURPLE, INK, LILAC, WHITE, PURPLE, PYELLOW, WHITE, LILAC, 4, 64, 0, 3, 53, 152.f },
+  { "MIDNIGHT CHIME", "HARDER", { INK, INK, NIGHT, NIGHT, DMAG, INK }, DRED, RED, INK, RDARK, RGREY, INK, ORANGE, YELLOW, RED, 5, 59, 1, 5, 67, 164.f },
 };
-static const Song ENDS = { "WIND-DOWN", "ENDLESS", { INK, NIGHT, SLATE, DBLUE, NIGHT, INK }, SLATE, STEEL, INK, TAN, SAND, BROWN, LGREY, WHITE, LGREEN, 6, 60, 0, 0, 91, 128.f, "" };
+static const char *lvlData;   /* the six pattern strings, one after another (data.bin) */
+static const Song ENDS = { "WIND-DOWN", "ENDLESS", { INK, NIGHT, SLATE, DBLUE, NIGHT, INK }, SLATE, STEEL, INK, TAN, SAND, BROWN, LGREY, WHITE, LGREEN, 6, 60, 0, 0, 91, 128.f };
 
 /* ================= generator ================= */
 typedef struct { const char *src; int pos, col, F, C, mode, cogPend, cogN, done, endless, finishCol, sinceSpecial, section, pend, lastHard, lastFlip; u32 rng; } Gen;
@@ -373,7 +359,7 @@ static void gen_one(void) {
 static void gen_to(int col) { while (GN.col < col) gen_one(); }
 static void gen_reset(int lev, u32 seed) {
   memset(&GN, 0, sizeof GN); GN.F = FLOOR0; GN.C = -1; GN.finishCol = -1; GN.rng = seed | 1u;
-  if (lev == ENDLESS) { GN.endless = 1; SG = &ENDS; } else { GN.src = SONGS[lev].lvl; SG = &SONGS[lev]; }
+  if (lev == ENDLESS) { GN.endless = 1; SG = &ENDS; } else { const char *q = lvlData; for (int i = 0; i < lev; i++) while (*q++) {} GN.src = q; SG = &SONGS[lev]; }
   for (int i = 0; i < 8; i++) col_base(i);   /* a short run-up */
   GN.col = 8;
 }
@@ -903,14 +889,12 @@ static void looks_update(u32 pr) {
   if (pr & SP_LEFT) { scene = SC_SONGS; snd(SSND_BACK); return; }
   if (pr & (SP_CENTER | SP_PLAY)) { if (look_open(lookSel)) { SV.look = (u8)lookSel; dirty = 1; snd(SSND_OK); } else snd(SSND_DENY); }
 }
-static const char *const HELP[3][8] = {
-  { "TOCK IS A WIND-UP MOUSE WHO", "LIVES IN AN OLD MUSIC BOX.", "HE RUNS BY HIMSELF TO THE BEAT.", "", "YOU ONLY JUMP:", "CENTRE OR PLAY = JUMP", "HOLD IT TO KEEP JUMPING", "<< = PAUSE" },
-  { "SPRING: RUN OVER IT, BIG JUMP", "RING: PRESS AGAIN IN THE AIR", "PINK GATE: KITE. HOLD TO RISE,", "  LET GO TO SINK", "BLUE GATE: FLIP. PRESS TO SWAP", "  FLOOR AND CEILING", "ORANGE GATE: BACK TO RUNNING", "SPIKES AND WALLS: TRY AGAIN" },
-  { "EACH SONG HIDES 3 COGS.", "COGS AND CLEARED SONGS OPEN", "NEW LOOKS FOR TOCK.", "", "PRACTICE (>> ON A SONG) DROPS A", "FLAG EVERY 2 SECONDS AND STARTS", "YOU THERE AFTER A CRASH.", "CLEAR A SONG TO OPEN THE NEXT." } };
+static const char *helpData;   /* three pages of eight lines (data.bin) */
 static void help_draw(void) {
   rectf(0, 0, SP_W, SP_H, NIGHT); rectf(0, 0, SP_W, 18, INK);
   char b[16]; b[0] = 0; scat(b, "HOW TO PLAY "); sputi(b, helpPage + 1, 0); scat(b, "/3"); text(8, 4, b, LGREEN, 1);
-  for (int i = 0; i < 8; i++) text(16, 30 + i * 22, HELP[helpPage][i], WHITE, 1);
+  const char *q = helpData;
+  for (int i = 0; i < 24; i++) { if (i / 8 == helpPage) text(16, 30 + i % 8 * 22, q, WHITE, 1); while (*q++) {} }
   footer("PLAY: NEXT PAGE   <<: BACK");
 }
 static void help_update(u32 pr) {
@@ -1143,3 +1127,7 @@ unsigned b6_bind(unsigned char *memory)
   *(void **)&scr = (void *)fb;
   return at;
 }
+
+/* B6: constants kept outside the code slot, written by gendata.py */
+#define G_DATA_SIZE 1536
+static void b6_data(const unsigned char *d) { glyData = (const unsigned short *)d; lvlData = (const char *)d + 130; helpData = lvlData + 805; }

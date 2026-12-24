@@ -278,7 +278,7 @@ static float T, overT;
 #define LVL_WORD "BEST ZONE"
 static const char *const HELP[][4] = {
   { "HOW TO PLAY", "PRESS THE CENTRE OR PLAY TO HOP UP. LET GO AND THE BALL FALLS.",
-    "TURNING GATES OF FOUR COLOURS BLOCK THE WAY. YOU CAN ONLY PASS THROUGH YOUR OWN COLOUR.", "TOUCH ANY OTHER COLOUR, OR FALL OFF THE BOTTOM, AND THE RUN IS OVER. BACK PAUSES." },
+    "TURNING GATES OF FOUR COLOURS BLOCK THE WAY. YOU CAN ONLY PASS THROUGH YOUR OWN COLOUR.", "TOUCH ANY OTHER COLOUR, OR FALL OFF THE BOTTOM, AND THE RUN IS OVER. << PAUSES." },
   { "COLOUR ORBS", "THE LITTLE FOUR COLOUR ORB BETWEEN GATES GIVES THE BALL A NEW COLOUR. WATCH WHICH ONE.",
     "EACH GATE YOU CLEAR IS ONE POINT. GOLD STARS INSIDE THE GATES ARE ONE MORE.", "EVERY 10 GATES IS A NEW ZONE, AND THE GATES TURN FASTER. THE WHEEL IS NOT USED IN PLAY." } };
 #define NHELP 2
@@ -561,7 +561,7 @@ void pht_report(void) {
 
 /* ================= shared screens: title, how to play, pause, game over ================= */
 static void fresh_save(void) { memset(&SV, 0, sizeof SV); SV.magic = MAGIC; SV.ver = VER; }
-static void fix_save(void) { if (SV.mute > 1) SV.mute = 0; }
+static void fix_save(void) { if (SV.mute > 1) SV.mute = 0; if (SV.best > 9999999u) SV.best = 0; if (SV.bestLvl > 9999u) SV.bestLvl = 0; }
 static int nav_step(int wh) { menuAcc += wh; int n = menuAcc / 3; menuAcc -= n * 3; return n; }
 static void begin_run(void) { fx_clear(); newBest = newLvl = 0; SV.runs++; dirty = 1; scene = SC_PLAY; menuAcc = 0; game_reset(); snd(4); }
 static void finish_run(void) {

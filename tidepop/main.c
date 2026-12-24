@@ -1,5 +1,5 @@
-// tidepop for B6. The engine in tp.c is unchanged apart from
-// tools/port.py moving its frame buffer into the app's work memory.
+// tidepop for B6. The engine in tp.c keeps its state in the app's work memory
+// and its constants in data.bin (written by gendata.py).
 #ifdef __riscv
 #define TP_FREESTANDING
 #include "../common/b6soft.h"

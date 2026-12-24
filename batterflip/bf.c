@@ -498,7 +498,7 @@ static void scene_title(u32 pr) {
   draw_scene(); nstack = keep;
   pancake(110, surf_y(110) - PH, SLOPE_DEG);
   textc(162, 18, "BATTERFLIP", DGREY, 3, 0); textc(160, 16, "BATTERFLIP", WHITE, 3, 0);
-  textc(160, 46, "PRESS TO STOP IT, LET GO TO FLIP", WHITE, 1, 0);
+  textc(160, 54, "PRESS TO STOP IT, LET GO TO FLIP", WHITE, 1, 0);
   panel(118, 76, 112, 48);
   const char *it[2] = { "PLAY", SV.mute ? "SOUND: OFF" : "SOUND: ON" };
   int r = menu_list(138, 86, it, 2, &sel, pr);
@@ -561,7 +561,9 @@ uint32_t bf_save_size(void) { return sizeof SV; }
 int bf_save_dirty(void) { int d = dirty; dirty = 0; return d; }
 int bf_load(const uint8_t *data, uint32_t size) {
   if (size != sizeof SV) return 0; const Save *s = (const Save *)data; if (s->magic != MAGIC || s->ver != VER) return 0;
-  memcpy(&SV, data, sizeof SV); muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
+  memcpy(&SV, data, sizeof SV);
+  if (SV.best > 9999999) SV.best = 9999999;   /* a damaged save: keep printed numbers short */
+  muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
   scene = SC_TITLE; sel = 0; return 1;
 }
 

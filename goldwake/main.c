@@ -1,5 +1,5 @@
-// goldwake for B6. The engine in gw.c is unchanged apart from
-// tools/port.py moving its frame buffer into the app's work memory.
+// goldwake for B6. The engine is gw.c; its constants and art are in data.bin,
+// which gendata.py writes.
 #ifdef __riscv
 #define GW_FREESTANDING
 #include "../common/b6soft.h"

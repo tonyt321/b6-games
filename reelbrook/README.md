@@ -1,4 +1,4 @@
-# Reelbrook · v1
+# Reelbrook · v2
 
 An original pixel-art fishing game for a 320x240 screen and an iPod-style click wheel. Tansy the frog fishes from her dock. Press to cast, wait for a bite, press to strike, then spin the wheel to reel the fish in while keeping the line tension in the safe band: too tight and it snaps, too slack and the fish spits the hook. Nothing ever needs two inputs at once.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh reelbrook                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 reelbrook       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE reelbrook       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.reelbrook.b6dev` (ID `dev.reelbrook`).

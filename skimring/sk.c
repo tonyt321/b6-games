@@ -307,6 +307,8 @@ static int look_open(int i) { return SV.flies >= LOOK_AT[i]; }
 static int nstarts(void) { int n = 1 + SV.maxStage / 2; return n > 4 ? 4 : n; }
 static int start_stage(int sel) { return sel * 2; }
 static void fix_save(void) {
+  /* a damaged save must not overflow the text buffers */
+  if (SV.mute > 1) SV.mute = 0; if (SV.best > 9999999u) SV.best = 0; if (SV.bestTime > 999999u) SV.bestTime = 0; if (SV.flies > 9999999u) SV.flies = 0;
   if (SV.look >= NLOOK || !look_open(SV.look)) SV.look = 0;
   if (SV.maxStage > 200) SV.maxStage = 0;
   if (SV.startSel >= nstarts()) SV.startSel = 0;
@@ -487,28 +489,36 @@ static void reeds(int x0, int y0, int n, u32 s) {
 static int look_of_stage(int s) { s %= NSTAGE; return s < 2 ? 0 : s < 4 ? 1 : s < 6 ? 2 : 3; }
 /* the pond, in four moods: sunset, dusk, moonlight, storm */
 static void draw_backdrop(int mood) {
-  for (int y = 0; y < SK_H; y++) for (int x = 0; x < SK_W; x++) {
-    float dx = (float)(x - CX), dy = (float)(y - CY), d = hyp(dx, dy);
+  static float dist[161];   /* one row: left and right of the middle are the same distance */
+  for (int y = 0; y < SK_H; y++) {
+   float dy = (float)(y - CY), rowNoise = mood == 0 && y < 150 ? fabs_(nz(y * 0.4f) * 0.4f) : 0;
+   for (int k = 0; k <= 160; k++) dist[k] = hyp((float)k, dy);
+   for (int x = 0; x < SK_W; x++) {
+    float dx = (float)(x - CX), d = dist[x < CX ? CX - x : x - CX];
     int b = BAYER[(y & 3) * 4 + (x & 3)];
     float n2 = nz(x * 0.04f + y * 0.07f) * 0.5f + nz(y * 0.05f - x * 0.03f) * 0.5f;
     float v = 0.55f - d * (1 / 300.f) + n2 * 0.12f + (mood == 0 ? -dy * (1 / 600.f) : 0);
     int c = v > 0.5f ? (b < (int)((v - 0.5f) * 80) ? WLIGHT : WMID) : v > 0.25f ? (b < (int)((v - 0.25f) * 64) ? WMID : WDEEP) : (b < (int)(v * 60) ? WDEEP : (mood == 3 ? INK : WDEEP));
     /* reflections of the sky */
-    if (mood == 0) { float s = 1.f - fabs_(dx + dy * 0.3f) * (1 / 60.f) - fabs_(nz(y * 0.4f) * 0.4f); if (s > 0 && y < 150) { if (b < (int)(s * 14)) c = DUSK1; if (b < (int)(s * 7)) c = DUSK2; } }
+    if (mood == 0 && y < 150) { float s = 1.f - fabs_(dx + dy * 0.3f) * (1 / 60.f) - rowNoise; if (s > 0) { if (b < (int)(s * 14)) c = DUSK1; if (b < (int)(s * 7)) c = DUSK2; } }
     if (mood == 1) { float s = 0.4f - d * (1 / 260.f) + n2 * 0.2f; if (s > 0 && b < (int)(s * 30)) c = NSKY; }
     if (mood == 2) { float md = hyp(dx + 40, dy + 46); if (md < 13) c = md < 11 ? MOON : WHITE; else if (md < 30 && b < (int)((30 - md) / 30 * 8)) c = WSHINE;
       float s = 1.f - fabs_(dx + 40) / 10.f; if (s > 0 && dy > -30 && ((y >> 1) & 3) == 0 && b < (int)(s * 10)) c = WSHINE; }
     if (mood == 3 && hash2(x / 3, y / 3) < 0.004f) c = WSHINE;
     if ((mood == 1 || mood == 2) && hash2(x, y) < 0.0025f) c = mood == 1 ? WHITE : WSHINE;
     fb[y * SK_W + x] = (u8)c;
+   }
   }
   /* the rim Skeet skates on: a faint dotted circle */
   for (int i = 0; i < 120; i++) { float a = i * TAU / 120; pset(CX + (int)(cos_(a) * RIM + 0.5f), CY + (int)(sin_(a) * RIM + 0.5f), i & 1 ? WLIGHT : WSHINE); }
   /* banks, reeds and lily pads around the outside */
   for (int y = 0; y < SK_H; y++) for (int x = 0; x < SK_W; x++) {
-    float e = minf(minf((float)x, (float)(SK_W - 1 - x)) * 1.3f, (float)(SK_H - 1 - y)) + nz(x * 0.09f + y * 0.13f) * 5;
-    float corner = hyp((float)(x < 160 ? x : 319 - x), (float)(y < 120 ? y - 20 : 239 - y));
-    if (e < 4 || corner < 26 + nz(x * 0.2f + y * 0.1f) * 6) fb[y * SK_W + x] = (u8)(hash2(x, y) < 0.2f ? REED : MUD);
+    /* noise is between -1 and 1, so only pixels near an edge or a corner can be bank */
+    float edge = minf(minf((float)x, (float)(SK_W - 1 - x)) * 1.3f, (float)(SK_H - 1 - y));
+    int kx = x < 160 ? x : 319 - x, ky = y < 120 ? y - 20 : 239 - y, near = kx * kx + ky * ky < 33 * 33;
+    if (edge > 10 && !near) { if (x < 160) x = 319 - x - 1; continue; }   /* jump to the mirror pixel */
+    if ((edge < 10 && edge + nz(x * 0.09f + y * 0.13f) * 5 < 4) || (near && hyp((float)kx, (float)ky) < 26 + nz(x * 0.2f + y * 0.1f) * 6))
+      fb[y * SK_W + x] = (u8)(hash2(x, y) < 0.2f ? REED : MUD);
   }
   reeds(16, 34, 14, 3); reeds(304, 36, 12, 5); reeds(12, 224, 14, 7); reeds(306, 222, 16, 9); reeds(160, 236, 6, 11);
   static const i16 PADS[][4] = { { 40, 70, 11, 2 }, { 58, 50, 7, 4 }, { 278, 76, 12, 1 }, { 262, 192, 9, 3 }, { 288, 160, 7, 0 }, { 36, 180, 12, 5 }, { 58, 210, 7, 2 },
@@ -636,7 +646,7 @@ static void draw_help(void) {
     textc(160, 34, "HOW TO PLAY", YELL, 1, 1);
     int y = textw(26, 54, "SKEET SKATES ROUND THE RIM OF THE POND. SPIN THE WHEEL TO SLIDE: ONE TURN OF THE WHEEL IS ONE LAP.", WHITE, 34);
     y = textw(26, y + 8, "RIPPLES SPREAD FROM THE MIDDLE. MEET EACH ONE WHERE IT HAS A GAP. THREE BUMPS AND YOUR RUN IS OVER.", WHITE, 34);
-    textw(26, y + 8, "BACK PAUSES.", WHITE, 34);
+    textw(26, y + 8, "<< PAUSES.", WHITE, 34);
   } else {
     textc(160, 34, "FIREFLIES AND HOPS", YELL, 1, 1);
     int y = textw(26, 54, "FIREFLIES LAND ON THE RIM NOW AND THEN. SLIDE OVER ONE TO CATCH IT. THREE MAKE A HOP.", WHITE, 34);

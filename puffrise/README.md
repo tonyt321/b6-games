@@ -1,4 +1,4 @@
-# Puffrise · v1
+# Puffrise · v2
 
 A balloon floats up while stones fall at it. A round shield circles the balloon.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh puffrise                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 puffrise       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE puffrise       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.puffrise.b6dev` (ID `dev.puffrise`).

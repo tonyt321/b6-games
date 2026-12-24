@@ -17,12 +17,13 @@ one() {
   out=build/games/$g
   mkdir -p "$out"
   rm -f "$out"/*.ppm "$out"/*.png "$out/test" "$out/result.txt" "$out/test.log"
+  data=; hostdata=; [ -f "$g/data.bin" ] && data="--data $g/data.bin" && hostdata="-DGAME_DATA=\"$g/data.bin\""
   python -I tools/sfx.py "$g" >/dev/null
-  size=$(python -B -S ../firmware/apps/kit.py dev "$g/main.c" --id "dev.$g" --name "$name" --game --output dist/Apps 2>"$out/kit.log" | sed -n 's/.*(\([0-9]*\) bytes.*/\1/p')
+  size=$(python -B -S ../firmware/apps/kit.py dev "$g/main.c" --id "dev.$g" --name "$name" --game $data --version "$(cat "$g/version.txt")" --output dist/Apps 2>"$out/kit.log" | sed -n 's/.*(\([0-9]*\) bytes.*/\1/p')
   [ -n "$size" ] || size="FAILED($(grep -m1 -oE 'overflowed by [0-9]+ bytes|undefined reference to `[^`]*|error: [^[]*' "$out/kit.log"))"
   echo "$size" > "$out/size.txt"
   wsl.exe -d Ubuntu --exec gcc -std=c11 -O1 -g -w -fsanitize=address,undefined -I../firmware/components/b6_os/include \
-       "-DGAME=\"../$g/main.c\"" common/host_test.c -lm -o "$out/test" 2>"$out/gcc.log"
+       "-DGAME=\"../$g/main.c\"" $hostdata common/host_test.c -lm -o "$out/test" 2>"$out/gcc.log"
 }
 
 check() {

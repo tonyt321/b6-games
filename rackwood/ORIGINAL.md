@@ -70,3 +70,15 @@ On a computer: Left/Right spin the wheel, Enter or Up is play, Space is the cent
 `./rwtest physics` (roll distances, side spin off a rail, draw and follow), `./rwtest matches 0.8 3` (an autopilot with
 0.8 degrees of aim error plays every rival), `./rwtest trace` (prints every banner of one match), `./rwtest modes`
 (two players and practice), `./rwtest dirty` (partial screen updates and a check of them).
+
+## Changes for B6
+
+- The game's code is larger than the 32,512-byte app slot. `rw.c` is still the
+  whole game and the desktop test runs it as is. For the player, `gendata.py`
+  splits it: physics, drawing and shot search become native code in
+  `rw_native.inc`; menus, rules, the rival's planning and the character art are
+  compiled as RV32IM into `data.bin` and run by the small interpreter in
+  `vm.inc`. Run `python -B -S rackwood/gendata.py` after changing any of them.
+- `tab_step` skips balls and rails that are too far apart to touch before doing
+  float maths. Results are the same; the rival thinks about three times faster.
+- 64 palette entries, so `main.c` sets `G_COLORS 64` for the shared adapter.

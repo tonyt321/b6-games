@@ -846,6 +846,8 @@ int rb_load(const uint8_t *data, uint32_t size) {
   memcpy(&SV, data, sizeof SV);
   if (SV.level < 1) SV.level = 1; if (SV.level > MAXLV) SV.level = MAXLV;
   if (SV.daySpot >= NSPOT) { SV.daySpot = 0; SV.inDay = 0; } if (SV.lastSpot >= NSPOT) SV.lastSpot = 0;
+  if (SV.xp > 9999999u) SV.xp = 0; if (SV.bestDay > 9999999u) SV.bestDay = 0; if (SV.lastDay > 9999999u) SV.lastDay = 0;
+  if (SV.dayVal > 9999999u) SV.dayVal = 0; if (SV.totalVal > 999999999u) SV.totalVal = 0;
   if (SV.dayCount > 12) SV.dayCount = 12; for (int i = 0; i < 12; i++) if (SV.dayFish[i] >= NFISH) SV.dayFish[i] = 0;
   if (SV.castsMax < 5 || SV.castsMax > 9) SV.castsMax = (u8)casts_per_day(); if (SV.cast >= SV.castsMax) SV.inDay = 0;
   sndMute = SV.mute; scene = SC_TITLE; sel = 0; return 1;

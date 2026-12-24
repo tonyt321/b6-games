@@ -694,7 +694,7 @@ void hl_tick(uint32_t btn, float dt) {
   if (dt > 0.1f) dt = 0.1f; if (dt < 0) dt = 0; T += dt;
   u32 pr = btn & ~prevBtn; prevBtn = btn;
   int wh = wheelAcc; wheelAcc = 0;
-  if (scene == SC_PLAY) { menuAcc = 0; nav = 0; } else { menuAcc += wh; nav = menuAcc / 4; menuAcc -= nav * 4; wh = 0; }
+  if (scene == SC_PLAY) { menuAcc = 0; nav = 0; } else { menuAcc += wh; nav = menuAcc / 4; menuAcc -= nav * 4; wh = 0; nav = nav > 16 ? 16 : nav < -16 ? -16 : nav; }
   switch (scene) {
     case SC_TITLE: title_tick(pr); break;
     case SC_PLAY: play_tick(pr, wh, dt); break;
@@ -725,7 +725,9 @@ uint32_t hl_save_size(void) { return sizeof SV; }
 int hl_save_dirty(void) { int d = dirty; dirty = 0; return d; }
 int hl_load(const uint8_t *data, uint32_t size) {
   if (size != sizeof SV) return 0; const Save *s = (const Save *)data; if (s->magic != MAGIC || s->ver != VER) return 0;
-  memcpy(&SV, data, sizeof SV); if (SV.look >= NLOOK || !look_open(SV.look)) SV.look = 0; sndMute = SV.mute; scene = SC_TITLE; sel = 0; return 1;
+  memcpy(&SV, data, sizeof SV);
+  if (SV.best > 9999999) SV.best = 9999999;   /* a damaged save: keep printed numbers short */
+  if (SV.look >= NLOOK || !look_open(SV.look)) SV.look = 0; sndMute = SV.mute; scene = SC_TITLE; sel = 0; return 1;
 }
 
 /* ================= desktop test hooks ================= */

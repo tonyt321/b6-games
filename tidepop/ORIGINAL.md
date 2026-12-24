@@ -63,3 +63,16 @@ On a computer: Left/Right aim, Space, Up or Enter shoot, Tab swaps, Esc pauses. 
 `gcc -std=c99 -DTP_TEST -O2 c/tp.c c/test/host.c -lm -o tptest`, then `./tptest shots` (26 screenshots as PPM),
 `./tptest bot 5` (autopilot plays every level 6 times), `./tptest campaign 5` (plays 1-1 to 6-10 in order),
 `./tptest endless 5`, `./tptest dirty` (partial screen updates and a check of them), `./tptest par` (rebuilds the star targets).
+
+## Changes for B6
+
+The original engine was 10 KB over the 32,512-byte app slot. Same game, rearranged:
+
+- Text, font, sprites, sine table, backdrops and the 60 starting reefs are in
+  `data.bin`, made by `python -I gendata.py` along with `tp_data.h`. Run it
+  after changing any of them.
+- All changing state is in the app's work memory. The last backdrop is kept
+  there instead of being redrawn every frame.
+- Repeated drawing, text and menu code is shared. The save format is the same.
+- Fixed: "CLEAN SWEEP +1000" in Deep Tide overflowed its buffer and never showed.
+- Aim dots and rings can differ from the original by a pixel (rounding).

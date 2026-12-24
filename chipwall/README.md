@@ -1,4 +1,4 @@
-# Chipwall · v1
+# Chipwall · v2
 
 A simple original brick-breaking game in flat shapes for a 320x240 screen and an iPod-style click wheel. Spin the wheel to slide the paddle and bounce the ball into the wall of bricks.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh chipwall                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 chipwall       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE chipwall       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.chipwall.b6dev` (ID `dev.chipwall`).

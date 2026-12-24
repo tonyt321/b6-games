@@ -10,6 +10,13 @@ CHANGES = {
     'reelbrook': ' and `tools/packfont.py` packed its glyph strings into bit masks to fit the app slot',
     'shardring': ' and its ring drawing samples colours round the ring with an integer angle (`common/fastangle.h`), for speed',
     'prismhop': ' and its ring drawing samples colours round the ring with an integer angle (`common/fastangle.h`), for speed',
+    'springstep': '; its font, songs and help text moved to `data.bin` (`gendata.py`)',
+    'mossputt': '; its holes, art and text moved to `data.bin` (`gendata.py`)',
+    'tidepop': '; its art, text and starting levels moved to `data.bin` (`gendata.py`), and its state to work memory',
+    'goldwake': '; its art, text and tables moved to `data.bin` (`gendata.py`), its state to work memory, and river ground is cached',
+    'rackwood': '; its menus, rules and faces run from `data.bin` through a small interpreter (`vm.inc`, `gendata.py`)',
+    'burrowlight': '; most of it runs from `data.bin` through a small interpreter (`vm.h`, `gendata.py`)',
+    'scrapwing': '; most of it runs from `data.bin` through a small interpreter (`vm.h`, `gendata.py`)',
     'skimring': ', its backdrop noise reads a fixed-point sine table and its rings sample their gaps with an integer angle (`common/fastangle.h`), for speed',
     'twirldrop': ' and its platforms draw from per-pixel angle tables built once (`common/fastangle.h`), for speed',
 }
@@ -36,7 +43,7 @@ def main():
                 '\n**Does not fit yet.** The code is ' + re.sub(r'\D', '', size) +
                 ' bytes over the 32,512-byte app slot, so the kit builds no package. '
                 'It passes the desktop test only.\n')
-        text = f'''# {title} · v1
+        text = f'''# {title} · v{(folder/'version.txt').read_text().strip()}
 
 {about}
 
@@ -63,7 +70,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh {name}                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 {name}       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE {name}       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.{name}.b6dev` (ID `dev.{name}`).

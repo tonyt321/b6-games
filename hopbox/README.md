@@ -1,4 +1,4 @@
-# Hopbox · v1
+# Hopbox · v2
 
 An original one-button game in flat shapes for a 320x240 screen and an iPod-style click wheel. A little yellow box slides right on its own over flat coloured ground. Press to jump spikes, pits and block steps. Hold the button to keep jumping each time it lands. It speeds up as the score climbs, and the colours change every 200 points.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh hopbox                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 hopbox       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE hopbox       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.hopbox.b6dev` (ID `dev.hopbox`).

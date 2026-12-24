@@ -1,5 +1,5 @@
-// rackwood for B6. The engine in rw.c is unchanged apart from
-// tools/port.py moving its frame buffer into the app's work memory.
+// Rackwood for B6. The game is rw.c. The app slot is too small for all of it,
+// so gendata.py puts rules, menus and faces in data.bin for vm.inc to run.
 #ifdef __riscv
 #define RW_FREESTANDING
 #include "../common/b6soft.h"
@@ -12,9 +12,14 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
 #pragma GCC diagnostic ignored "-Wunused-parameter"
+#ifdef __riscv
+#include "rw_native.inc"   // rw.c split by gendata.py; the rest is in data.bin
+#else
 #include "rw.c"
+#endif
 #define B6G(x) rw_##x
 #define G_RECT RwRect
+#define G_COLORS 64          // palette entries; most games use 32
 // sfx begin: written by tools/sfx.py
 #define G_SFX { \
     { 0 }, /* NONE */ \

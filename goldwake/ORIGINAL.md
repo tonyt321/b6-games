@@ -68,3 +68,17 @@ On a computer: Left/Right swing the buckets, Space anchors, Enter winches, Esc p
 `gcc -std=c99 -DGW_TEST -O2 c/gw.c c/test/host.c -lm -o gwtest`, then `./gwtest shots` (18 screenshots as PPM),
 `./gwtest dirty` (how much of the screen changes per frame, and a check of the partial updates),
 `./gwtest bot 200` (autopilot plays until the bay; `./gwtest bot 200 <seed>` for another river).
+
+## Changes for B6
+
+The code slot holds 32,512 bytes, so everything constant moved to `data.bin`,
+written with `gwdata.h` by `gendata.py` (run `python -I goldwake/gendata.py`
+after editing text, tables or art). It holds the text, material tables, upgrade
+costs, smoothed font, ground textures, dredge and icon sprites and the still
+title picture. The save and other state live in the app's work memory. A scripted
+9,000-frame comparison draws and saves exactly what the original does. Upgrade
+costs come from a table of 256 steps; from step 100 a few differ by one garnet,
+and later steps cost the same as the last. `test/host.c` predates `data.bin`;
+use `sh tools/games.sh goldwake`.
+The ground (material, glint, depth) is worked out once per column and kept, which
+took the river scene from about 67 ms an update to 33.

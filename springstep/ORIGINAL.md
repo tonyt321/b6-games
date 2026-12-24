@@ -73,3 +73,10 @@ On a computer: Space or Up jumps, arrow keys scroll menus, Enter selects, Esc pa
 
 The engine source is kept in four parts (`prelude.c`, `game.c`, `game2.c`, `game3.c`) that are joined into `sp.c`:
 `cat c/prelude.c c/game.c c/game2.c c/game3.c > c/sp.c`.
+
+## Changes for B6
+
+The code slot holds 32,512 bytes, so the font, the six song patterns and the
+help text live in `data.bin`, written by `gendata.py` and read through
+`b6_data()` in `sp.c`. `main.c` makes the assembler use 4-byte calls in place of
+8-byte ones. The game itself, its songs and its looks are unchanged.

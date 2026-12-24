@@ -329,7 +329,7 @@ static int menu_list(int cx, int y, const char **items, int n, int *s, u32 pr) {
 }
 static void scene_title(u32 pr) {
   game_title_draw();
-  textc(163, 15, G_TITLE, C_TSHADOW, 4, 0); textc(160, 12, G_TITLE, C_TITLE, 4, 0);
+  textc(163, 9, G_TITLE, C_TSHADOW, 4, 0); textc(160, 6, G_TITLE, C_TITLE, 4, 0);
   textc(160, 54, G_HINT, C_HINTC, 1, 1);
   panel(80, 92, 160, 64);
   const char *it[2] = { "PLAY", SV.mute ? "SOUND OFF" : "SOUND ON" };
@@ -397,7 +397,9 @@ uint32_t ch_save_size(void) { return sizeof SV; }
 int ch_save_dirty(void) { int d = dirty; dirty = 0; return d; }
 int ch_load(const uint8_t *data, uint32_t size) {
   if (size != sizeof SV) return 0; const Save *s = (const Save *)data; if (s->magic != MAGIC || s->ver != VER) return 0;
-  memcpy(&SV, data, sizeof SV); muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
+  memcpy(&SV, data, sizeof SV);
+  if (SV.best > 9999999) SV.best = 9999999; if (SV.extra > 9999999) SV.extra = 9999999;   /* a damaged save: keep printed numbers short */
+  muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
   scene = SC_TITLE; sel = 0; return 1;
 }
 

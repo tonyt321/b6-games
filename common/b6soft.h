@@ -5,6 +5,13 @@
 #pragma once
 #include <stdint.h>
 
+#if defined(__riscv) && !defined(B6_LONG_CALLS)
+// The kit links without relaxation, so the compiler's `call` and `tail` take
+// 8 bytes each. All of an app lies within the 1 MiB reach of a 4-byte jump.
+__asm__(".macro call target:req\n\tjal ra, \\target\n.endm\n"
+        ".macro tail target:req\n\tj \\target\n.endm\n");
+#endif
+
 #ifndef SF_NAME
 #define SF_NAME(x) x
 #endif

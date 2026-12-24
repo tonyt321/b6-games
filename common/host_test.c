@@ -88,7 +88,7 @@ static void shot(const char *name)
         for (int x = 0; x < 320; ++x) {
             uint16_t c = screen[y][x];
             unsigned char rgb[3] = { (unsigned char)((c >> 11) * 255 / 31), (unsigned char)((c >> 5 & 63) * 255 / 63),
-                                     (unsigned char)((c & 31) * 255 / 31) };
+                                     (unsigned char)((c & (G_COLORS - 1)) * 255 / 31) };
             fwrite(rgb, 1, 3, f);
         }
     fclose(f);
@@ -99,7 +99,7 @@ static void shot(const char *name)
     const uint8_t *frame = B6G(framebuffer)();
     const uint32_t *pal = B6G(palette)();
     for (int i = 0; i < 320 * 240; ++i) {
-        uint32_t c = pal[frame[i] & 31];
+        uint32_t c = pal[frame[i] & (G_COLORS - 1)];
         unsigned char rgb[3] = { (unsigned char)(c >> 16), (unsigned char)(c >> 8), (unsigned char)c };
         fwrite(rgb, 1, 3, f);
     }
@@ -112,7 +112,7 @@ static void compare(void)
     const uint16_t *pal = B6G(palette565)();
     for (int y = 0; y < rows_shown; ++y)
         for (int x = 0; x < 320; ++x)
-            if (screen[y][x] != pal[frame[b6g_src_row(y) * 320 + x] & 31]) { problem("screen differs from engine frame"); return; }
+            if (screen[y][x] != pal[frame[b6g_src_row(y) * 320 + x] & (G_COLORS - 1)]) { problem("screen differs from engine frame"); return; }
 }
 
 static b6_event_t ev;
@@ -184,6 +184,18 @@ int main(int argc, char **argv)
     if (getenv("NO_FULL_SCREEN")) grant_full = 0;  // test the 320 x 220 fallback
     ev.service = service; ev.list = list; ev.draw = draw; ev.load = load; ev.save = save; ev.open = open_app;
     ev.memory = calloc(1, B6_APP_MEMORY); ev.memory_size = B6_APP_MEMORY;
+#ifdef GAME_DATA   // the game's data.bin, exactly sized so ASan sees overruns
+    {
+        FILE *t_file = fopen(GAME_DATA, "rb");
+        if (!t_file) { printf("no %s\n", GAME_DATA); return 1; }
+        fseek(t_file, 0, SEEK_END); long t_size = ftell(t_file); rewind(t_file);
+        void *t_data = NULL;
+        if (posix_memalign(&t_data, 64, (size_t)t_size)) return 1;
+        if (fread(t_data, 1, (size_t)t_size, t_file) != (size_t)t_size) return 1;
+        fclose(t_file);
+        ev.data = t_data; ev.data_size = (unsigned)t_size;
+    }
+#endif
     send(0, 0);
     char *script = strdup(argv[2]);
     for (char *w = strtok(script, " "); w && !closed; w = strtok(NULL, " ")) {

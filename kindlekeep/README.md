@@ -1,4 +1,4 @@
-# Kindlekeep · v1
+# Kindlekeep · v2
 
 An original pixel-art guard game for a 320x240 screen and an iPod-style click wheel. The last ember of a winter hearth sits in a ring of stones in a snowy clearing at night. Rain, snow, ice and hail fly in from every side. Spin the wheel to swing the curved copper guard round the ember and block them. Golden sparks feed the ember: let those through. Four sparks charge a Flare that clears the sky.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh kindlekeep                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 kindlekeep       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE kindlekeep       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.kindlekeep.b6dev` (ID `dev.kindlekeep`).

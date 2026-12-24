@@ -1,4 +1,4 @@
-# Threadlight · v1
+# Threadlight · v2
 
 A glowing thread winds down the screen. A spark sits near the bottom; keep it on the thread.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh threadlight                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 threadlight       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE threadlight       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.threadlight.b6dev` (ID `dev.threadlight`).

@@ -559,13 +559,13 @@ static void scene_title_draw(void) {
   text(GM_W / 2 - 40 - 58, 140, "<", GL1, 1); text(GM_W / 2 - 40 + 52, 140, ">", GL1, 1);
   if (!open) { char m[40] = "Needs "; sputu(m, LOOK_AT[pick]); scat(m, " glow"); textc(GM_W / 2 - 40, 154, m, GL0, 1, 1); }
   else textc(GM_W / 2 - 40, 154, "Spin to pick a moth", LGREY, 1, 1);
-  textc(GM_W / 2 - 40, 178, (((int)(T * 2)) & 1) ? "PRESS PLAY TO FLY" : "", GL2, 1, 1);
+  textc(GM_W / 2 - 40, 178, (((int)(T * 2)) & 1) ? "PRESS TO FLY" : "", GL2, 1, 1);
   char s[48] = "Best "; sputu(s, SV.best); scat(s, "   Glow "); sputu(s, SV.glow); textc(GM_W / 2 - 40, 194, s, WHITE, 1, 1);
   text(8, GM_H - 14, ">> How to play", LGREY, 1);
   if (msgT > 0) textc(GM_W / 2 - 40, 82, msg, RED, 1, 1);
 }
 static const char *HELP[3][2] = {
-  { "How to fly", "Press PLAY or the centre to flap. Wick sinks when you let go. Slip through the gaps between the reeds. Each reed you pass is one point." },
+  { "How to fly", "Press the centre button to flap. Wick sinks when you let go. Slip through the gaps between the reeds. Each reed you pass is one point." },
   { "Glow", "Catch the glow motes that float in some gaps. Glow is kept forever and wakes new moth colours. Spin the wheel on the title screen to pick one." },
   { "Hush Marsh", "The marsh changes as you go: Deep Night at 10, Mistway at 25 where the reeds sway, Starfall at 50. << pauses a flight." } };
 static void scene_help_draw(void) {
@@ -573,7 +573,7 @@ static void scene_help_draw(void) {
   textc(GM_W / 2, 48, HELP[helpPage][0], GL1, 2, 1);
   textwc(GM_W / 2, 86, HELP[helpPage][1], WHITE, 30, 1);
   char p[24] = ""; sputi(p, helpPage + 1, 0); scat(p, " of 3"); textc(GM_W / 2, 176, p, LGREY, 1, 0);
-  textc(GM_W / 2, 188, helpPage < 2 ? "PLAY: next   <<: back" : "PLAY: done   <<: back", GL2, 1, 0);
+  textc(GM_W / 2, 188, helpPage < 2 ? "PRESS: next  <<: back" : "PRESS: done  <<: back", GL2, 1, 0);
 }
 static void draw_over(void) {
   int x = 60, y = 58, w = 200, h = 128; panel(x, y, w, h);
@@ -585,7 +585,7 @@ static void draw_over(void) {
   else { int k = 0; while (k < NLOOK && look_open(k)) k++;
     if (k < NLOOK) { char u[48] = ""; sputu(u, LOOK_AT[k] - SV.glow); scat(u, " glow to "); scat(u, LOOK_NAME[k]); textc(GM_W / 2, y + 84, u, LGREY, 1, 1); }
     else textc(GM_W / 2, y + 84, "Every moth is awake", LGREY, 1, 1); }
-  if (overT > 0.6f) textc(GM_W / 2, y + 106, "PLAY: again   <<: title", WHITE, 1, 0);
+  if (overT > 0.6f) textc(GM_W / 2, y + 106, "PRESS: again  <<: title", WHITE, 1, 0);
 }
 static void draw_pause(void) {
   panel(80, 62, 160, 106); textc(GM_W / 2, 72, "PAUSED", GL1, 2, 1);
@@ -730,6 +730,8 @@ void gm_set_lowfx(int on) { SV.lowfx = (u8)(on != 0); }
 int gm_load(const uint8_t *data, uint32_t size) {
   if (size != sizeof SV) return 0; const Save *s = (const Save *)data; if (s->magic != MAGIC || s->ver != VER) return 0;
   memcpy(&SV, data, sizeof SV);
+  if (SV.glow > 9999999) SV.glow = 9999999;   /* a damaged save: keep printed numbers short */
+ 
   if (SV.look >= NLOOK || !look_open(SV.look)) SV.look = 0; if (SV.bestStage >= NSTAGE) SV.bestStage = NSTAGE - 1;
   SV.mute = SV.mute ? 1 : 0; SV.lowfx = SV.lowfx ? 1 : 0;
   scene = SC_TITLE; sel = 0; pick = SV.look; return 1;

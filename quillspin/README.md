@@ -1,4 +1,4 @@
-# Quillspin · v1
+# Quillspin · v2
 
 An original pixel-art one-button throwing game for a 320x240 screen and an iPod-style click wheel. Bristle the porcupine throws quills at a target that hangs from a branch and spins. Each quill sticks where the target is when it arrives. Hit a quill that is already stuck and yours bounces off: the run is over.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh quillspin                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 quillspin       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE quillspin       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.quillspin.b6dev` (ID `dev.quillspin`).

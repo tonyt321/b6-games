@@ -1,4 +1,4 @@
-# Prismhop · v1
+# Prismhop · v2
 
 An original pixel-art one-button game for a 320x240 screen and an iPod-style click wheel. Each press hops a coloured ball up. Turning gates of four colours stand in the way, and the ball can only pass through the part that matches its own colour. A colour orb between gates changes the ball's colour.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh prismhop                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 prismhop       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE prismhop       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.prismhop.b6dev` (ID `dev.prismhop`).

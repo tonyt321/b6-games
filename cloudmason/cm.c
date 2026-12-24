@@ -454,7 +454,7 @@ static void draw_over(void) {
   else { int k = 0; while (k < NMAT && mat_open(k)) k++;
     if (k < NMAT) { char u[48] = "Floor "; sputu(u, MAT_AT[k]); scat(u, " wakes "); scat(u, MAT_NAME[k]); textc(CM_W / 2, y + 82, u, CLOUDS, 1, 1); }
     else textc(CM_W / 2, y + 82, "Every stone is yours", CLOUDS, 1, 1); }
-  if (overT > 0.6f) textc(CM_W / 2, y + 104, "PLAY: again   <<: title", WHITE, 1, 0);
+  if (overT > 0.6f) textc(CM_W / 2, y + 104, "PRESS: again  <<: title", WHITE, 1, 0);
 }
 static void draw_pause(void) {
   panel(80, 70, 160, 106); textc(CM_W / 2, 80, "PAUSED", GOLD1, 2, 1);
@@ -472,14 +472,14 @@ static void title_draw(void) {
   textc(lx, 74, "Stone", CLOUDS, 1, 1);
   textc(lx, 90, MAT_NAME[pick], open ? WHITE : GREY1, 1, 1); text(lx - 62, 90, "<", GOLD1, 1); text(lx + 56, 90, ">", GOLD1, 1);
   if (!open) { char m[40] = "Reach floor "; sputu(m, MAT_AT[pick]); textc(lx, 104, m, RED0, 1, 1); } else textc(lx, 104, "Spin to pick", SKYC, 1, 0);
-  textc(lx, 132, (((int)(T * 2)) & 1) ? "PRESS PLAY" : "", INK, 1, 0);
+  textc(lx, 132, (((int)(T * 2)) & 1) ? "PRESS CENTER" : "", INK, 1, 0);
   textc(lx, 144, (((int)(T * 2)) & 1) ? "TO BUILD" : "", INK, 1, 0);
   char s[32] = "Best "; sputu(s, SV.best); textc(lx, 170, s, WHITE, 1, 1);
   text(8, CM_H - 14, ">> How to play", WHITE, 1);
   if (msgT > 0) textc(lx, 118, msg, RED0, 1, 0);
 }
 static const char *HELP[3][2] = {
-  { "How to build", "A slab slides across above the tower. Press PLAY or the centre to drop it. Whatever hangs past the floor below is trimmed off, so the next slab is smaller." },
+  { "How to build", "A slab slides across above the tower. Press the centre button to drop it. Whatever hangs past the floor below is trimmed off, so the next slab is smaller." },
   { "Perfect drops", "Drop a slab right on top of the last one for a perfect. Three perfects in a row and the slabs grow wider again." },
   { "Up and up", "The sky changes as the tower grows: hills, clouds, sunset, moon and stars. New stones wake at floors 15, 30, 50, 75 and 100. << pauses." } };
 static void help_draw(void) {
@@ -487,7 +487,7 @@ static void help_draw(void) {
   textc(CM_W / 2, 48, HELP[helpPage][0], GOLD1, 2, 1);
   textwc(CM_W / 2, 84, HELP[helpPage][1], WHITE, 30, 1);
   char p[24] = ""; sputi(p, helpPage + 1, 0); scat(p, " of 3"); textc(CM_W / 2, 176, p, CLOUDS, 1, 0);
-  textc(CM_W / 2, 188, helpPage < 2 ? "PLAY: next   <<: back" : "PLAY: done   <<: back", GOLD2, 1, 0);
+  textc(CM_W / 2, 188, helpPage < 2 ? "PRESS: next  <<: back" : "PRESS: done  <<: back", GOLD2, 1, 0);
 }
 static void render(void) {
   if (scene == SC_TITLE) title_draw(); else if (scene == SC_HELP) help_draw();

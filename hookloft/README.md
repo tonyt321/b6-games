@@ -1,4 +1,4 @@
-# Hookloft · v1
+# Hookloft · v2
 
 An original one-button pixel-art rope swing game for a 320x240 screen and an iPod-style click wheel. Tilly the mouse acrobat crosses the rafters of old lofts. One button does everything: jump off the bale, throw your rope to the nearest hook, let go at the right moment, and catch the next one. Reach the flag to cross.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh hookloft                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 hookloft       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE hookloft       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.hookloft.b6dev` (ID `dev.hookloft`).

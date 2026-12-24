@@ -566,7 +566,7 @@ static void draw_play(void) { g_draw(); draw_pops(); }
 static void scene_title(u32 pr) {
   g_title_bg();
   textc(162, 18, G_TITLE, DGREY, 3, 0); textc(160, 16, G_TITLE, WHITE, 3, 0);
-  textc(161, 47, G_HINT, INK, 1, 0); textc(160, 46, G_HINT, WHITE, 1, 0);
+  textc(161, 55, G_HINT, INK, 1, 0); textc(160, 54, G_HINT, WHITE, 1, 0);
   panel(118, 76, 112, 48);
   const char *it[2] = { "PLAY", SV.mute ? "SOUND: OFF" : "SOUND: ON" };
   int r = menu_list(138, 86, it, 2, &sel, pr);
@@ -630,7 +630,9 @@ uint32_t hd_save_size(void) { return sizeof SV; }
 int hd_save_dirty(void) { int d = dirty; dirty = 0; return d; }
 int hd_load(const uint8_t *data, uint32_t size) {
   if (size != sizeof SV) return 0; const Save *s = (const Save *)data; if (s->magic != MAGIC || s->ver != VER) return 0;
-  memcpy(&SV, data, sizeof SV); muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
+  memcpy(&SV, data, sizeof SV);
+  if (SV.best > 9999999) SV.best = 9999999; if (SV.best2 > 9999999) SV.best2 = 9999999;   /* a damaged save: keep printed numbers short */
+  muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
   scene = SC_TITLE; sel = 0; return 1;
 }
 

@@ -1,4 +1,4 @@
-# Tickstep · v1
+# Tickstep · v2
 
 An original one-button game in flat shapes for a 320x240 screen and an iPod-style click wheel. A little climber stands on a zigzag staircase. An arrow over its head flips left and right on a steady beat (with a bar showing the time to the next flip). Press to step up onto the next stair the way the arrow points. The stairs crumble from below, so you can't wait forever. The beat and the crumbling speed up as you climb.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh tickstep                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 tickstep       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE tickstep       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.tickstep.b6dev` (ID `dev.tickstep`).

@@ -9,9 +9,16 @@
 //              12th one instead
 // Games ask for the full 320 x 240 screen first (B6_FULL_SCREEN) and use
 // G_TOP or G_SQUASH only on players that refuse it.
+//   G_COLORS   palette entries, a power of two (default 32)
 //   G_MS       milliseconds per game update (default 33, about 30 fps)
 //   G_SFX      per-cue notes, { {hz, ms, hz, ms, hz, ms}, ... } indexed by cue
 //              (tools/sfx.py writes one from the engine's sound names)
+//   G_DATA_SIZE  bytes in the game's data.bin (constants kept outside the code
+//              slot). The game defines `static void b6_data(const unsigned char *)`,
+//              called after b6_bind and before init; the bytes are 64-byte
+//              aligned, read only and stay put until the app closes
+//   G_MUSIC    cues 1000 + midi are melody notes, played between other cues;
+//              higher ones (bass, drums) are dropped, as the buzzer has one voice
 //   G_PLAY_TO_GAME  send Play/Pause to the game even while music plays
 #pragma once
 #include "b6_app.h"
@@ -21,6 +28,9 @@
 #endif
 #ifndef G_MS
 #define G_MS 33
+#endif
+#ifndef G_COLORS
+#define G_COLORS 32
 #endif
 #ifndef G_RECTS
 #define G_RECTS 48
@@ -52,6 +62,15 @@ static const uint16_t b6g_sfx[][G_NOTES * 2] = G_SFX;
 static void b6g_cue(const b6_event_t *e, int cue)
 {
     if (cue <= 0) return;
+#ifdef G_MUSIC
+    if (cue >= 1000) {
+        static const uint16_t g_top[12] = { 8372, 8870, 9397, 9956, 10548, 11175, 11840, 12544, 13290, 14080, 14917, 15804 };
+        int g_midi = cue - 1000;
+        if (g_midi < 44 || g_midi > 107 || b6g.notes || (int32_t)(e->ms - b6g.note_end) < 0) return;
+        e->service(B6_PLAY_TONE, B6_NOTE(g_top[g_midi % 12] >> (10 - g_midi / 12), 110));
+        return;
+    }
+#endif
     const uint16_t *t = b6g_sfx[(unsigned)cue < sizeof b6g_sfx / sizeof *b6g_sfx ? cue : 1];
     int n = 0;
     while (n < G_NOTES && t[n * 2]) n++;
@@ -137,7 +156,7 @@ static void b6g_paint(const b6_event_t *e)
             uint16_t *g_out = b6g.strip;
             for (int r = 0; r < h; ++r) {
                 const uint8_t *g_in = g_fb + b6g_src_row(y + r) * G_W + x;
-                for (int c = 0; c < w; ++c) *g_out++ = g_pal[g_in[c] & 31];
+                for (int c = 0; c < w; ++c) *g_out++ = g_pal[g_in[c] & (G_COLORS - 1)];
             }
             e->draw(x, y, w, h, b6g.strip, i == g_last && y + h >= g_end);
             y += h;
@@ -184,6 +203,15 @@ static int b6g_start(const b6_event_t *e)
         g_need = b6_bind((unsigned char *)e->memory);
         g_need = (g_need + 15) & ~15u;
     }
+#ifdef G_DATA_SIZE
+    static const char *const g_damaged[] = { "This app is damaged", "Install it again" };
+    if (!e->data || e->data_size != G_DATA_SIZE) {
+        e->list(g_damaged, 2, 0);
+        b6g.failed = 1;
+        return 0;
+    }
+    if (g_need) b6_data((const unsigned char *)e->data);
+#endif
     unsigned g_save = B6G(save_size)();
     if (!e->memory || g_need + G_STRIP * 2 + sizeof(G_RECT) * G_RECTS + g_save > e->memory_size) {
         e->list(g_message, 2, 0);

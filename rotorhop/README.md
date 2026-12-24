@@ -1,4 +1,4 @@
-# Rotorhop · v1
+# Rotorhop · v2
 
 An original one-button game in flat shapes for a 320x240 screen and an iPod-style click wheel. A tiny yellow copter climbs on its own and keeps speeding up sideways the way it leans. Each press flips the lean. Slip through the gap in each beam while a hammer swings from each side of the gap.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh rotorhop                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 rotorhop       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE rotorhop       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.rotorhop.b6dev` (ID `dev.rotorhop`).

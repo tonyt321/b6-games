@@ -398,6 +398,8 @@ int rr_save_dirty(void) { int d = dirty; dirty = 0; return d; }
 int rr_load(const uint8_t *data, uint32_t size) {
   if (size != sizeof SV) return 0; const Save *s = (const Save *)data; if (s->magic != MAGIC || s->ver != VER) return 0;
   memcpy(&SV, data, sizeof SV); muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
+  /* a damaged save must not leave a best that nobody can beat */
+  if (SV.best > 9999999u) SV.best = 0;
   scene = SC_TITLE; sel = 0; return 1;
 }
 

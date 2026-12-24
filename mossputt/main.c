@@ -1,5 +1,5 @@
-// mossputt for B6. The engine in mp.c is unchanged apart from
-// tools/port.py moving its frame buffer into the app's work memory.
+// mossputt for B6. The engine is mp.c. Its large arrays live in the app's
+// work memory and its constant tables in data.bin (see gendata.py).
 #ifdef __riscv
 #define MP_FREESTANDING
 #include "../common/b6soft.h"
@@ -15,6 +15,7 @@
 #include "mp.c"
 #define B6G(x) mp_##x
 #define G_RECT MpRect
+#define G_DATA_SIZE sizeof(Data)
 // sfx begin: written by tools/sfx.py
 #define G_SFX { \
     { 0 }, /* NONE */ \

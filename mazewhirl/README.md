@@ -1,4 +1,4 @@
-# Mazewhirl · v1
+# Mazewhirl · v2
 
 An original pixel-art game for a 320x240 screen and an iPod-style click wheel. A marble sits in the middle of a round maze. Spin the wheel to turn the whole maze; gravity always pulls the marble down the screen, so it rolls along the passages. Roll it out through the gold gap in the rim before the clock runs out.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh mazewhirl                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 mazewhirl       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE mazewhirl       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.mazewhirl.b6dev` (ID `dev.mazewhirl`).

@@ -59,7 +59,16 @@ static float hyp(float x, float y) { return sqrt_(x * x + y * y); }
 static u32 rs = 1;
 static float rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs >> 8) * (1.f / 16777216.f); }
 static float hash2(i32 i, i32 j) { u32 h = (u32)i * 374761393u + (u32)j * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; return (h >> 8) * (1.f / 16777216.f); }
-static float nz(float u) { return sin_(u) * 0.5f + sin_(u * 2.3f + 1.7f) * 0.3f + sin_(u * 5.1f + 0.3f) * 0.2f; }
+/* nz() shapes the whole backdrop, so it reads a sine table in fixed point: phase is 2^20 a turn */
+static short (*nzSin__p)[1025]; static u8 nzReady;
+#define nzSin (*nzSin__p)
+static int nz_sin(unsigned p) { unsigned i = p >> 10 & 1023, f = p & 1023; return nzSin[i] + (((nzSin[i + 1] - nzSin[i]) * (int)f) >> 10); }
+static float nz(float u) {
+  if (!nzReady) { for (int i = 0; i <= 1024; i++) nzSin[i] = (short)(int)(sin_(i * (TAU / 1024)) * 16384 + (i < 512 ? 0.5f : -0.5f)); nzReady = 1; }
+  int p = (int)(u * (1048576.f / TAU));
+  int v = nz_sin((unsigned)p) * 5 + nz_sin((unsigned)(p * 23 / 10 + 283706)) * 3 + nz_sin((unsigned)(p * 51 / 10 + 50066)) * 2;
+  return v * (1.f / 163840);
+}
 
 /* ================= strings ================= */
 static char *scat(char *d, const char *s) { while (*d) d++; while (*s) *d++ = *s++; *d = 0; return d; }
@@ -293,6 +302,7 @@ static void fix_save(void) {
   if (SV.look >= NLOOK || !look_open(SV.look)) SV.look = 0;
   if (SV.maxWave < 1) SV.maxWave = 1; if (SV.maxWave > 999) SV.maxWave = 999;
   if (SV.startSel >= nstarts()) SV.startSel = 0;
+  if (SV.best > 99999999u) SV.best = 0; if (SV.bestWave > 999) SV.bestWave = 0;
 }
 
 /* ---------- state (not saved) ---------- */
@@ -508,10 +518,10 @@ static void draw_backdrop(void) {
     float d = hyp((float)(x - CX), (float)(y - CY) * 1.1f);
     float n = hash2(x, y), n2 = nz(x * 0.05f + y * 0.031f) * 0.5f + nz(y * 0.06f - x * 0.02f) * 0.5f;
     int b = BAYER[(y & 3) * 4 + (x & 3)];
-    float v = 1.f - d / 230.f + n2 * 0.18f;
+    float v = 1.f - d * (1 / 230.f) + n2 * 0.18f;
     int c;
     c = v > 0.55f ? (b < (int)((v - 0.55f) * 60) ? SNOWW : SNOWL) : v > 0.3f ? (b < (int)((v - 0.3f) * 64) ? SNOWL : SNOWM) : (b < (int)(v * 50) ? SNOWM : SNOWD);
-    if (d < 76) { float w = (76 - d) / 76; w = w * w * 1.6f + n2 * 0.1f; if (b < (int)(w * 16)) c = GLOWL; if (d < 40 && b < (int)((40 - d) / 40 * 12)) c = GLOWM; }
+    if (d < 76) { float w = (76 - d) * (1 / 76.f); w = w * w * 1.6f + n2 * 0.1f; if (b < (int)(w * 16)) c = GLOWL; if (d < 40 && b < (int)((40 - d) * 0.3f)) c = GLOWM; }
     if (n < 0.004f) c = SNOWW;
     fb[y * KK_W + x] = (u8)c;
   }
@@ -666,7 +676,7 @@ static void draw_help(void) {
     textc(160, 34, "HOW TO PLAY", YELL, 1, 1);
     int y = textw(26, 54, "SPIN THE WHEEL TO SWING THE GUARD AROUND THE EMBER. ONE TURN OF THE WHEEL IS ONE TURN OF THE GUARD.", SNOWW, 34);
     y = textw(26, y + 8, "BLOCK EVERYTHING THAT FLIES IN, EXCEPT GOLD SPARKS: LET THOSE REACH THE EMBER.", SNOWW, 34);
-    textw(26, y + 8, "FOUR SPARKS CHARGE A FLARE. PRESS THE CENTRE OR PLAY TO BLAST THE SKY CLEAR. BACK PAUSES.", SNOWW, 34);
+    textw(26, y + 8, "FOUR SPARKS CHARGE A FLARE. PRESS THE CENTRE OR PLAY TO BLAST THE SKY CLEAR. << PAUSES.", SNOWW, 34);
   } else {
     textc(160, 34, "WHAT FLIES IN", YELL, 1, 1);
     static const char *N[5] = { "RAIN: SLOW AND STEADY", "SNOW: DRIFTS AS IT FALLS", "ICE: FAST", "HAIL: TWO BLOCKS", "SPARK: LET IT IN!" };
@@ -834,5 +844,6 @@ unsigned b6_bind(unsigned char *memory)
   bgc__p = (void *)(memory + at); at += (sizeof *bgc__p + 15) & ~15u;
   fb__p = (void *)(memory + at); at += (sizeof *fb__p + 15) & ~15u;
   *(void **)&scr = (void *)fb;
+  nzSin__p = (void *)(memory + at); at += (sizeof *nzSin__p + 15) & ~15u; nzReady = 0;
   return at;
 }

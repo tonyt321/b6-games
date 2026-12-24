@@ -4,11 +4,9 @@ An original pixel-art mini putting game for a 320x240 screen and an iPod-style c
 
 Ported from the game pack. The engine is [mp.c](mp.c),
 unchanged except that `tools/port.py` moved its large arrays into the app's
-work memory. [main.c](main.c) connects it to B6 through
+work memory; its holes, art and text moved to `data.bin` (`gendata.py`). [main.c](main.c) connects it to B6 through
 [common/b6game.h](../common/b6game.h). The original notes are in
 [ORIGINAL.md](ORIGINAL.md).
-
-**Does not fit yet.** The code is 6636 bytes over the 32,512-byte app slot, so the kit builds no package. It passes the desktop test only.
 
 | Control | Action |
 | --- | --- |
@@ -30,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh mossputt                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 mossputt       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE mossputt       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.mossputt.b6dev` (ID `dev.mossputt`).

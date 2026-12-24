@@ -15,11 +15,20 @@ void *memcpy(void *d, const void *s, size_t n) { unsigned char *p = d; const uns
 typedef uint8_t u8; typedef int8_t i8; typedef int16_t i16; typedef uint16_t u16; typedef int32_t i32; typedef uint32_t u32;
 
 /* ================= palette ================= */
-static const u32 PAL[32] = {
-  0x0b0e0c, 0x1d4424, 0x2b6332, 0x3f8040, 0x3f8a3e, 0x4fa64a, 0x8fd876, 0x2f7034,
-  0xc9a865, 0xe8cf8a, 0x1f4f8f, 0x3f86c8, 0x9fd8f0, 0x9fc4d8, 0xdcf2fa, 0x6b4426,
-  0xa8703c, 0xd9a465, 0x6a6e78, 0x9aa0aa, 0xf7f5ec, 0x9a2230, 0xe0444a, 0xf2d33a,
-  0xfff1a0, 0xf59ac0, 0x8a5ad8, 0x4f7cff, 0xf08a24, 0x7a8090, 0xc3c9d3, 0x1a1f2a };
+/* B6: the constant tables live in data.bin, written by gendata.py in this order. */
+#define NHOLE 18
+#define NBALL 6
+#define GW 20
+#define GH 14
+typedef struct { char name[20]; u8 par; char row[GH][GW]; } HoleDef;
+typedef struct { u32 pal[32]; HoleDef holes[NHOLE]; char gly[65][15], tuck[9][16], star[49], help[3][7][28], ball_name[NBALL][16]; u8 tile[12][256]; } __attribute__((aligned(64))) Data;
+static const Data *DATA;
+#define PAL DATA->pal
+#define HOLES DATA->holes
+#define GLY DATA->gly
+#define TUCK DATA->tuck
+#define STARBM DATA->star
+static void b6_data(const unsigned char *d) { DATA = (const Data *)d; }
 enum { INK, NIGHT, HEDGE, HEDGEL, GRN0, GRN1, GRN2, SLD, SAND0, SAND1, WAT0, WAT1, WAT2, ICE0, ICE1, WOOD0,
   WOOD1, WOOD2, STONE0, STONE1, WHITE, RED0, RED1, YEL1, YEL2, PINK, PUR, BLU, ORA, GREY, LGREY, HUD, CLEAR = 255 };
 /* ================= math ================= */
@@ -111,24 +120,14 @@ static void trif(int x0, int y0, int x1, int y1, int x2, int y2, int c) {
   }
 }
 /* 3x5 font */
-static const char *FONT = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
-static const char *GLY[] = {
-  "000000000000000", "010010010000010", "101101000000000", "101111101111101", "011110010011110", "101001010100101", "010101010101011", "010010000000000",
-  "001010010010001", "100010010010100", "000101010101000", "000010111010000", "000000000010100", "000000111000000", "000000000000010", "001001010100100",
-  "111101101101111", "010110010010111", "111001111100111", "111001011001111", "101101111001001", "111100111001111", "111100111101111", "111001010010010",
-  "111101111101111", "111101111001111", "000010000010000", "000010000010100", "001010100010001", "000111000111000", "100010001010100", "111001011000010",
-  "010101111100011", "010101111101101", "110101110101110", "011100100100011", "110101101101110", "111100110100111", "111100110100100", "011100101101011",
-  "101101111101101", "111010010010111", "001001001101010", "101101110101101", "100100100100111", "101111111101101", "110101101101101", "010101101101010",
-  "110101110100100", "010101101110011", "110101110101101", "011100010001110", "111010010010010", "101101101101111", "101101101101010", "101101111111101",
-  "101101010101101", "101101010010010", "111001010100111", "110100100100110", "100100010001001", "011001001001011", "010111101000000", "000000000000111" };
-static int glyph(char ch) { if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32); if (ch == '{') return 64; for (int i = 0; FONT[i]; i++) if (FONT[i] == ch) return i; return 0; }
+static int glyph(char ch) { if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32); if (ch == '{') return 64; return ch >= ' ' && ch <= '_' ? ch - ' ' : 0; }
 /* Text: the 3x5 glyphs are smoothed up to 6x10 with Scale2x, in an 8x12 cell. sc multiplies that (sc 2 = 16x24). */
 static u8 (*MED__p)[65][10];
 #define MED (*MED__p)
  static int medReady = 0;
 static void build_med(void) {
   for (int gi = 0; gi < 65; gi++) {
-    const char *g = gi < 64 ? GLY[gi] : "000111111010000";
+    const char *g = GLY[gi];
     for (int r = 0; r < 5; r++) for (int c = 0; c < 3; c++) {
       #define GP(rr, cc) (((rr) < 0 || (rr) > 4 || (cc) < 0 || (cc) > 2) ? 0 : g[(rr) * 3 + (cc)] == '1')
       int E = GP(r, c), B = GP(r - 1, c), H = GP(r + 1, c), D = GP(r, c - 1), F = GP(r, c + 1);
@@ -173,7 +172,6 @@ static int wrapt(const char *s, int maxc, char out[][44], int maxl) {
 /* centred, wrapped text; returns the y below it */
 static int textwc(int cx, int y, const char *s, int c, int maxc, int shadow) { char L[6][44]; int n = wrapt(s, maxc, L, 6); for (int i = 0; i < n; i++) textc(cx, y + i * LH, L[i], c, 1, shadow); return y + n * LH; }
 static int textw(int x, int y, const char *s, int c, int maxc) { char L[6][44]; int n = wrapt(s, maxc, L, 6); for (int i = 0; i < n; i++) text(x, y + i * LH, L[i], c, 1); return y + n * LH; }
-static const char *STARBM = "0001000" "0011100" "1111111" "0111110" "0011100" "0110110" "0100010";
 static void star7(int x, int y, int c) { for (int j = 0; j < 7; j++) for (int i = 0; i < 7; i++) if (STARBM[j * 7 + i] == '1') pset(x + i, y + j, c); }
 static void star14(int x, int y, int c, int edge) {
   for (int j = 0; j < 7; j++) for (int i = 0; i < 7; i++) if (STARBM[j * 7 + i] == '1') rectf(x + i * 2, y + j * 2, 2, 2, c);
@@ -231,72 +229,12 @@ static void make565(void) { for (int i = 0; i < 32; i++) { u32 c = PAL[i]; PAL56
  *  'o' bumper          'q' 'p' 'b' 'd' half walls: solid top-left, top-right, bottom-left, bottom-right
  *  'M' flower pot sliding left and right, 'm' the same with a short slide, 'N' sliding up and down
  *  '1' burrow that pops the ball out of '2', keeping its speed */
-#define GW 20
-#define GH 14
 #define TS 16
 #define TOPY 16
-#define NHOLE 18
 #define NGARDEN 3
 #define HPG 6
 #define BR 3.0f
-typedef struct { const char *name; u8 par; const char *row[GH]; } HoleDef;
 static const char *GARDEN_NAME[NGARDEN] = { "Clover Lawn", "Lily Bank", "Glasshouse" };
-static const HoleDef HOLES[NHOLE] = {
-  { "First Lawn", 2, { "                    ", "                    ", "                    ", "                    ",
-    "   q............p   ", "   ..............   ", "   .T..........H.   ", "   ..............   ", "   b............d   ",
-    "                    ", "                    ", "                    ", "                    ", "                    " } },
-  { "Dogleg", 3, { "                    ", "                    ", "  q...p             ", "  .T...             ",
-    "  .....             ", "  .....             ", "  .....             ", "  .....p            ", "  ...............p  ",
-    "  .............H..  ", "  ................  ", "  b..............d  ", "                    ", "                    " } },
-  { "Button Bumpers", 3, { "                    ", "                    ", "                    ", "   q............p   ",
-    "   ..............   ", "   ........o.....   ", "   .T...o......H.   ", "   ........o.....   ", "   ..............   ",
-    "   b............d   ", "                    ", "                    ", "                    ", "                    " } },
-  { "Garden Wall", 3, { "                    ", "                    ", "  q..............p  ", "  ................  ",
-    "  .T..............  ", "  ................  ", "  #############b..  ", "  #############q..  ", "  ................  ",
-    "  ..H.............  ", "  ................  ", "  b..............d  ", "                    ", "                    " } },
-  { "Horseshoe", 3, { "                    ", "                    ", "  q...p      q...p  ", "  .T...      .....  ",
-    "  .....      ..H..  ", "  .....      .....  ", "  .....      .....  ", "  .....      .....  ", "  .....p    q.....  ",
-    "  ................  ", "  .........o......  ", "  b..............d  ", "                    ", "                    " } },
-  { "Clover Hill", 3, { "                    ", "      q......p      ", "      ...H....      ", "      ........      ",
-    "      vvvvvvvv      ", "      vvvvvvvv      ", "      ........      ", "    q..........p    ", "    ............    ",
-    "    ......o.....    ", "    ............    ", "    .....T......    ", "    b..........d    ", "                    " } },
-  { "Lily Pad", 2, { "                    ", "                    ", "                    ", "  q..............p  ",
-    "  ................  ", "  ......www.......  ", "  .T....www.....H.  ", "  ......www.......  ", "  ................  ",
-    "  b..............d  ", "                    ", "                    ", "                    ", "                    " } },
-  { "Sand Trap", 3, { "                    ", "                    ", "                    ", "   q............p   ",
-    "   ..............   ", "   .T.......sss..   ", "   .........sHs..   ", "   .........sss..   ", "   ..............   ",
-    "   b............d   ", "                    ", "                    ", "                    ", "                    " } },
-  { "Brook Crossing", 3, { "                    ", "  q.....www......p  ", "  ......www.......  ", "  .T....www.......  ",
-    "  ......www.......  ", "  ................  ", "  ................  ", "  ......www.......  ", "  ......www.......  ",
-    "  ......www.......  ", "  ......www.....H.  ", "  b.....www......d  ", "                    ", "                    " } },
-  { "Downhill Pond", 3, { "                    ", "                    ", "  q..............p  ", "  .T..vvvvvv....H.  ",
-    "  ....vvvvvv......  ", "  ....vvvvvv......  ", "  ....vvvvvv......  ", "  ....wwwwww......  ", "  ....wwwwww......  ",
-    "  b...wwwwww.....d  ", "                    ", "                    ", "                    ", "                    " } },
-  { "Switchback", 4, { "                    ", "  q..............p  ", "  .T............ss  ", "  ..............ss  ",
-    "  ############....  ", "  ############....  ", "  ss..............  ", "  ss..............  ", "  ....############  ",
-    "  ....############  ", "  ..............H.  ", "  b..............d  ", "                    ", "                    " } },
-  { "Lily Island", 4, { "                    ", "  q..............p  ", "  .T..............  ", "  ................  ",
-    "  ...wwwssssswww..  ", "  ...www.....www..  ", "  ...www..H..www..  ", "  ...www.....www..  ", "  ...wwwwwwwwwww..  ",
-    "  ................  ", "  b..............d  ", "                    ", "                    ", "                    " } },
-  { "Frost Lane", 2, { "                    ", "                    ", "                    ", "                    ",
-    "  q..............p  ", "  ..iiiiiiiiii...w  ", "  .Tiiiiiiiiii..H.  ", "  ..iiiiiiiiii...w  ", "  b..............d  ",
-    "                    ", "                    ", "                    ", "                    ", "                    " } },
-  { "Sliding Pot", 3, { "                    ", "                    ", "  q..............p  ", "  ................  ",
-    "  .T..............  ", "  ................  ", "  ######.M..######  ", "  ................  ", "  ................  ",
-    "  .............H..  ", "  b..............d  ", "                    ", "                    ", "                    " } },
-  { "Burrow Run", 3, { "                    ", "                    ", "                    ", "  q.....p  q.....p  ",
-    "  .......  .......  ", "  .T.....  .....H.  ", "  .......  .......  ", "  .......  .......  ", "  ....1..  ...2...  ",
-    "  .......  .......  ", "  b.....d  b.....d  ", "                    ", "                    ", "                    " } },
-  { "Ice Bumpers", 3, { "                    ", "                    ", "  q..............p  ", "  .T..............  ",
-    "  ..iiiiiiiiiiii..  ", "  ..ii.o..o..oii..  ", "  ..iiiiiiiiiiii..  ", "  ..ii.o..o..oii..  ", "  ..iiiiiiiiiiii..  ",
-    "  .............H..  ", "  b..............d  ", "                    ", "                    ", "                    " } },
-  { "Pot Parade", 3, { "                    ", "                    ", "  q..............p  ", "  ......^^........  ",
-    "  ......^^........  ", "  .T....^^N..N..H.  ", "  ......^^........  ", "  ......^^........  ", "  b..............d  ",
-    "                    ", "                    ", "                    ", "                    ", "                    " } },
-  { "Grand Glasshouse", 3, { "                    ", "  q..............p  ", "  ..2.............  ", "  ...........#....  ",
-    "  ...........#....  ", "  iiiiiiiiiii#....  ", "  iiiiiiiiiii#..H.  ", "  ...........#....  ", "  ...........#....  ",
-    "  .1.........##m.#  ", "  ................  ", "  ...T............  ", "  b..............d  ", "                    " } },
-};
 
 /* ================= the loaded hole ================= */
 typedef struct { i16 x0, y0, x1, y1; i8 nx, ny; } Seg;  /* n points to the open side (x2 for diagonals) */
@@ -307,14 +245,19 @@ static Seg (*segs__p)[MAXSEG];
  static int nseg;
 static u8 (*tileSegs__p)[GH][GW][SEGPT];
 #define tileSegs (*tileSegs__p)
- static u8 tileSegN[GH][GW];
+static u8 (*tileSegN__p)[GH][GW];
+#define tileSegN (*tileSegN__p)
 static char (*grid__p)[GH][GW];
 #define grid (*grid__p)
 
 typedef struct { float cx, cy; u8 kind; float ph; } Mover;
-static Mover movers[8]; static int nmov;
+static Mover (*movers__p)[8];
+#define movers (*movers__p)
+static int nmov;
 typedef struct { float x, y; } Pt;
-static Pt bumpers[16]; static float bumpFlash[16]; static int nbump;
+static Pt (*bumpers__p)[16];
+#define bumpers (*bumpers__p)
+static float bumpFlash[16]; static int nbump;
 static Pt tee, cup, warpIn[2], warpOut[2]; static int nwarp;
 static int holeIdx = 0;
 static int solid_tile(char c) { return c == ' ' || c == '#' || c == 0; }
@@ -366,9 +309,9 @@ static void load_hole(int h) {
   }
   /* segments near each tile, so collisions only test a few */
   for (int r = 0; r < GH; r++) for (int c = 0; c < GW; c++) {
-    int n = 0; float bx0 = c * TS - 6.f, by0 = TOPY + r * TS - 6.f, bx1 = bx0 + TS + 12, by1 = by0 + TS + 12;
+    int n = 0, bx0 = c * TS - 6, by0 = TOPY + r * TS - 6, bx1 = bx0 + TS + 12, by1 = by0 + TS + 12;
     for (int i = 0; i < nseg && n < SEGPT; i++) {
-      Seg *s = &segs[i]; float sx0 = minf(s->x0, s->x1), sx1 = maxf(s->x0, s->x1), sy0 = minf(s->y0, s->y1), sy1 = maxf(s->y0, s->y1);
+      Seg *s = &segs[i]; int sx0 = mini(s->x0, s->x1), sx1 = maxi(s->x0, s->x1), sy0 = mini(s->y0, s->y1), sy1 = maxi(s->y0, s->y1);
       if (sx1 < bx0 || sx0 > bx1 || sy1 < by0 || sy0 > by1) continue; tileSegs[r][c][n++] = (u8)i;
     }
     tileSegN[r][c] = (u8)n;
@@ -463,35 +406,9 @@ static int ball_step(Ball *b) {
 }
 
 /* ================= tile art ================= */
-static u8 (*TILE__p)[12][256];
-#define TILE (*TILE__p)
-
+/* B6: gendata.py draws the ground tiles; they never change */
+#define TILE DATA->tile
 enum { TL_HEDGE, TL_STONE, TL_GA, TL_GB, TL_SAND, TL_WATER, TL_ICE, TL_UP, TL_RIGHT, TL_DOWN, TL_LEFT, TL_SLAB };
-static void build_tiles(void) {
-  for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
-    u32 h = ihash((u32)(x * 31 + y * 977 + 7)), h2 = ihash(h);
-    int i = y * 16 + x;
-    /* hedge: overlapping leaf clumps with light tops and dark gaps */
-    { int best = 99, top = 0; static const int CX[5] = { 3, 11, 7, 15, -1 }, CY[5] = { 4, 3, 11, 12, 12 };
-      for (int k = 0; k < 5; k++) { int dx = x - CX[k], dy = y - CY[k]; if (dx > 8) dx -= 16; if (dx < -8) dx += 16; int dd = dx * dx + dy * dy; if (dd < best) { best = dd; top = dy < -1; } }
-      TILE[TL_HEDGE][i] = (u8)(best > 20 ? NIGHT : (top && (h & 3)) ? HEDGEL : ((h & 7) == 0 ? NIGHT : HEDGE)); }
-    /* stone: blocks with mortar */
-    { int row = y / 8, off = row ? 4 : 0; int mort = (y % 8 == 7) || ((x + off) % 8 == 7); TILE[TL_STONE][i] = (u8)(mort ? STONE0 : ((h & 7) == 0 ? STONE0 : (y % 8 == 0 ? LGREY : STONE1))); }
-    /* greens: two mowing shades with a few blades */
-    TILE[TL_GA][i] = (u8)((h & 15) == 0 ? GRN0 : GRN1); TILE[TL_GB][i] = (u8)((h & 15) == 0 ? GRN1 : GRN0);
-    TILE[TL_SAND][i] = (u8)((h & 7) == 0 ? SAND0 : (h2 & 15) == 0 ? WHITE : SAND1);
-    { int w = ((x + y * 2 + ((y / 4) & 1) * 5) % 9); TILE[TL_WATER][i] = (u8)(w == 0 && (y & 3) == 1 ? WAT2 : (w < 3 && (y & 3) == 1) ? WAT1 : WAT0); }
-    TILE[TL_ICE][i] = (u8)(((x + y) % 11 == 0 && (h & 1)) || ((x - y + 16) % 13 == 0) ? WHITE : ((h & 7) == 0 ? ICE0 : ICE1));
-    TILE[TL_SLAB][i] = (u8)((x == 0 || y == 0) ? GRN2 : GRN0);
-  }
-  /* slopes: green with chevrons pointing downhill */
-  for (int d = 0; d < 4; d++) for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
-    int u = x, v = y; /* draw for "up", then rotate */
-    int on = 0; { int vv = (v + 16) % 8; int ax = u - 8; if (ax < 0) ax = -ax; on = (vv == ax / 1 + 0 && ax < 4) || (vv == ax + 1 && ax < 4); }
-    int sx, sy; switch (d) { case 0: sx = x; sy = y; break; case 1: sx = 15 - y; sy = x; break; case 2: sx = x; sy = 15 - y; break; default: sx = y; sy = 15 - x; }
-    TILE[TL_UP + d][sy * 16 + sx] = (u8)(on ? GRN2 : SLD);
-  }
-}
 static void blit_tile(int x, int y, const u8 *s) { for (int j = 0; j < 16; j++) { int yy = y + j; if ((unsigned)yy >= MP_H) continue; u8 *d = fb + yy * MP_W + x; const u8 *q = s + j * 16; for (int i = 0; i < 16; i++) d[i] = q[i]; } }
 static const u8 *ground_tile(char t, int r, int c) {
   switch (t) {
@@ -562,9 +479,6 @@ static void draw_pot(float x, float y) {
 }
 
 /* ================= Tuck the tortoise ================= */
-static const char *TUCK[9] = {
-  "...kkkkkk.......", ".kkGGgGGgkk.....", "kGGgGGgGGgGk.kk.", "kgGGgGGgGGgkkyyk", "kGGgGGgGGgGkyywk",
-  "kkkkkkkkkkkkyyyk", ".kyykkyykkyykkk.", ".kyyk.kyyk.kyyk.", "..kk...kk...kk.." };
 static void draw_tuck(int x, int y, int flip, int sc, int blink) {
   for (int j = 0; j < 9; j++) for (int i = 0; i < 16; i++) {
     char ch = TUCK[j][flip ? 15 - i : i]; int c;
@@ -599,8 +513,6 @@ static int total_stars(void) { int n = 0; for (int h = 0; h < NHOLE; h++) n += s
 static int garden_par(int g) { int p = 0; for (int i = 0; i < HPG; i++) p += hole_par(g * HPG + i); return p; }
 static int garden_stars(int g) { int n = 0; for (int i = 0; i < HPG; i++) n += stars_for(g * HPG + i, SV.best[g * HPG + i]); return n; }
 /* rewards unlocked by stars */
-#define NBALL 6
-static const char *BALL_NAME[NBALL] = { "Daisy white", "Buttercup", "Rosehip", "Bluebell", "Plum", "Golden acorn" };
 static const u8 BALL_STARS[NBALL] = { 0, 6, 14, 22, 32, 44 };
 static const u8 BALL_COL[NBALL][3] = { { WHITE, LGREY, GREY }, { YEL2, YEL1, ORA }, { PINK, RED1, RED0 }, { ICE1, BLU, PUR }, { PINK, PUR, NIGHT }, { YEL2, YEL1, WOOD1 } };
 #define STARS_GUIDE 9
@@ -636,22 +548,31 @@ enum { SC_TITLE, SC_GARDEN, SC_PICK, SC_CARD, SC_PLAY, SC_PAUSE, SC_DONE, SC_ROU
 enum { ST_AIM, ST_METER, ST_ROLL, ST_WATER, ST_SINK };
 static int scene = SC_TITLE, sel = 0, st = ST_AIM, menuAcc = 0, nav = 0, helpPage = 0, pickG = 0, practice = 0;
 static float T = 0, stT = 0, meter = 0, meterT = 0, lastPow = -1, sinkT = 0, cardT = 0, doneT = 0;
+/* B6: shared pieces of the text drawing, to save code space */
+#define SHARED static __attribute__((noinline)) void
+SHARED label(char *b, const char *t, int n) { b[0] = 0; scat(b, t); sputi(b, n, 0); }
+SHARED hole_label(char *b, int i, int h) { label(b, "", i + 1); scat(b, " "); scat(b, HOLES[h].name); }
+SHARED best_label(char *b, const char *t, int n) { label(b, t, n); if (!n) { b[0] = 0; scat(b, t); scat(b, "-"); } }
+SHARED versus_par(char *b, int d) { scat(b, " ("); if (d > 0) scat(b, "+"); if (d) sputi(b, d, 0); else scat(b, "E"); scat(b, ")"); }
+SHARED prompt(int y, const char *t) { textc(160, y, t, (int)(T * 2) & 1 ? WHITE : GREY, 1, 0); }
 static Ball ball; static float shotX, shotY; static int lastScore = 0, newBest = 0, roundNewBest = 0, roundUnlock = 0;
 static float tuckX, tuckY; static int tuckFlip = 0;
 static u32 prevBtn = 0; static int wheelAcc = 0; static float secAcc = 0, fineHint = 0;
 
 static float aim_to_cup(void) { return atan2_(cup.y - SV.by, cup.x - SV.bx) / D2R; }
 static void place_tuck(void) { float a = SV.aim * D2R; tuckX = SV.bx - cos_(a) * 14 - 8; tuckY = SV.by - sin_(a) * 10 - 6; if (tuckY < TOPY) tuckY = TOPY; if (tuckX < 0) tuckX = 0; if (tuckX > MP_W - 16) tuckX = MP_W - 16; tuckFlip = cos_(a) < 0; }
+SHARED ready_card(void) {
+  memset(&ball, 0, sizeof ball); ball.x = SV.bx; ball.y = SV.by; ball.t = SV.ht; st = ST_AIM; meter = 0; lastPow = -1; clear_fx(); pop.on = 0; place_tuck();
+  scene = SC_CARD; cardT = 0;
+}
 static void start_hole(int h) {
   load_hole(h); SV.bx = tee.x; SV.by = tee.y; SV.shots = 0; SV.ht = 0; SV.aim = aim_to_cup();
-  memset(&ball, 0, sizeof ball); ball.x = SV.bx; ball.y = SV.by; st = ST_AIM; meter = 0; lastPow = -1; clear_fx(); pop.on = 0; place_tuck();
-  scene = SC_CARD; cardT = 0; dirty = 1;
+  ready_card(); dirty = 1;
 }
 static void resume_hole(void) {
   load_hole(SV.garden * HPG + SV.hole);
   if (pt_solid(SV.bx, SV.by) || ground_at(SV.bx, SV.by) == 'w') { SV.bx = tee.x; SV.by = tee.y; }
-  memset(&ball, 0, sizeof ball); ball.x = SV.bx; ball.y = SV.by; ball.t = SV.ht; st = ST_AIM; meter = 0; lastPow = -1; clear_fx(); pop.on = 0; place_tuck();
-  scene = SC_CARD; cardT = 0;
+  ready_card();
 }
 static int cur_hole(void) { return SV.garden * HPG + SV.hole; }
 static int max_shots(void) { return 8; }
@@ -695,9 +616,9 @@ static void draw_ball(float x, float y, int r) {
 static void hud(void) {
   rectf(0, 0, MP_W, TOPY, HUD); hline(0, MP_W - 1, TOPY - 1, WOOD0);
   char b[24]; int h = cur_hole();
-  b[0] = 0; scat(b, "HOLE "); sputi(b, SV.hole + 1, 0); if (practice) { b[0] = 0; scat(b, "PRACTICE"); } text(4, 3, b, YEL1, 1);
-  b[0] = 0; scat(b, "PAR "); sputi(b, hole_par(h), 0); text(84, 3, b, LGREY, 1);
-  b[0] = 0; scat(b, "SHOT "); sputi(b, SV.shots + (st == ST_AIM || st == ST_METER ? 1 : 0), 0); text(136, 3, b, WHITE, 1);
+  label(b, "HOLE ", SV.hole + 1); if (practice) { b[0] = 0; scat(b, "PRACTICE"); } text(4, 3, b, YEL1, 1);
+  label(b, "PAR ", hole_par(h)); text(84, 3, b, LGREY, 1);
+  label(b, "SHOT ", SV.shots + (st == ST_AIM || st == ST_METER ? 1 : 0)); text(136, 3, b, WHITE, 1);
   /* power meter */
   int mx = 204, mw = 112; rectf(mx, 3, mw, 10, INK); recto(mx - 1, 2, mw + 2, 12, WOOD1);
   if (st == ST_METER) { int f = (int)(meter * (mw - 2)); for (int i = 0; i < f; i++) { int c = i < (mw - 2) * 0.55f ? GRN1 : i < (mw - 2) * 0.82f ? YEL1 : RED1; pset(mx + 1 + i, 4, c == GRN1 ? GRN2 : c == YEL1 ? YEL2 : PINK); for (int y = 5; y < 12; y++) pset(mx + 1 + i, y, c); } }
@@ -768,7 +689,7 @@ static void scene_title(u32 pr) {
   IT[n++] = "PLAY A ROUND"; IT[n++] = "PRACTICE"; IT[n++] = "BALLS"; IT[n++] = "HOW TO PLAY";
   sel = (sel + nav + n * 8) % n;
   panel(126, 104, 160, n * 16 + 12); menu_list(132, 110, IT, n, sel);
-  char b[32]; b[0] = 0; sputi(b, total_stars(), 0); scat(b, "/54 STARS"); star7(8, 228, YEL1); text(18, 228, b, WHITE, 1);
+  char b[32]; label(b, "", total_stars()); scat(b, "/54 STARS"); star7(8, 228, YEL1); text(18, 228, b, WHITE, 1);
   textr(312, 228, SV.mute ? "SOUND OFF" : "", GREY, 1);
   if (pr & (MP_PLAY | MP_CENTER)) {
     int k = sel - cont; snd(MSND_MENU);
@@ -798,10 +719,10 @@ static void scene_garden(u32 pr) {
   if (g > 0) text(40, 108, "<", WHITE, 2); if (g < NGARDEN - 1) text(270, 108, ">", WHITE, 2);
   garden_preview(g);
   if (open) {
-    b[0] = 0; scat(b, "6 HOLES   PAR "); sputi(b, garden_par(g), 0); textc(160, 162, b, WHITE, 1, 0);
-    b[0] = 0; scat(b, "BEST ROUND "); if (SV.bestRound[g]) sputi(b, SV.bestRound[g], 0); else scat(b, "-"); textc(160, 176, b, LGREY, 1, 0);
-    b[0] = 0; sputi(b, garden_stars(g), 0); scat(b, "/18"); star7(136, 190, YEL1); text(146, 190, b, YEL1, 1);
-    textc(160, 204, "PRESS TO PLAY", (int)(T * 2) & 1 ? WHITE : GREY, 1, 0);
+    label(b, "6 HOLES   PAR ", garden_par(g)); textc(160, 162, b, WHITE, 1, 0);
+    best_label(b, "BEST ROUND ", SV.bestRound[g]); textc(160, 176, b, LGREY, 1, 0);
+    label(b, "", garden_stars(g)); scat(b, "/18"); star7(136, 190, YEL1); text(146, 190, b, YEL1, 1);
+    prompt(204, "PRESS TO PLAY");
   } else {
     b[0] = 0; scat(b, "FINISH A ROUND AT "); textc(160, 166, b, PINK, 1, 0); textc(160, 180, GARDEN_NAME[g - 1], PINK, 1, 0); textc(160, 194, "TO OPEN THE GATE", PINK, 1, 0);
   }
@@ -819,7 +740,7 @@ static void scene_pick(u32 pr) {
   sel = (sel + nav + 60) % HPG;
   for (int i = 0; i < HPG; i++) { int h = pickG * HPG + i, y = 68 + i * 22; char b[40];
     if (i == sel) rectf(48, y - 3, 224, 18, NIGHT);
-    b[0] = 0; sputi(b, i + 1, 0); scat(b, " "); scat(b, HOLES[h].name); text(56, y + 2, b, i == sel ? WHITE : LGREY, 1);
+    hole_label(b, i, h); text(56, y + 2, b, i == sel ? WHITE : LGREY, 1);
     int s = stars_for(h, SV.best[h]); for (int k = 0; k < 3; k++) star7(236 + k * 10, y + 2, k < s ? YEL1 : STONE0); }
   textc(160, 204, "<< BACK", GREY, 1, 0);
   if (pr & MP_LEFT) { scene = SC_GARDEN; snd(MSND_MENU); return; }
@@ -827,18 +748,19 @@ static void scene_pick(u32 pr) {
 }
 static void draw_card(void) {
   int h = cur_hole(); char b[40];
-  panel(54, 62, 212, 112);
-  b[0] = 0; scat(b, "HOLE "); sputi(b, SV.hole + 1, 0); if (!practice) scat(b, " OF 6"); textc(160, 74, b, LGREY, 1, 0);
+  int two = h == 0 && !(SV.tips & 1) ? 12 : 0;   /* hole 1's tip takes two lines */
+  panel(54, 62, 212, 112 + two);
+  label(b, "HOLE ", SV.hole + 1); if (!practice) scat(b, " OF 6"); textc(160, 74, b, LGREY, 1, 0);
   textc(160, 88, HOLES[h].name, YEL1, 1, 1);
-  b[0] = 0; scat(b, "PAR "); sputi(b, hole_par(h), 0); textc(160, 104, b, WHITE, 2, 1);
-  b[0] = 0; scat(b, "BEST "); if (SV.best[h]) sputi(b, SV.best[h], 0); else scat(b, "-"); textc(160, 128, b, LGREY, 1, 0);
+  label(b, "PAR ", hole_par(h)); textc(160, 104, b, WHITE, 2, 1);
+  best_label(b, "BEST ", SV.best[h]); textc(160, 128, b, LGREY, 1, 0);
   const char *tip = 0;
   if (h == 0 && !(SV.tips & 1)) tip = "SPIN TO AIM. PRESS ONCE FOR POWER, AGAIN TO PUTT.";
   else if (h == 1 && !(SV.tips & 2)) tip = "BOUNCE OFF THE CORNER";
   else if (h == 6 && !(SV.tips & 4)) tip = "THE POND COSTS A STROKE";
   else if (h == 12 && !(SV.tips & 8)) tip = "ICE BARELY SLOWS THE BALL";
   if (tip) textwc(160, 142, tip, GRN2, 26, 0);
-  textc(160, 160, "PRESS TO START", (int)(T * 2) & 1 ? WHITE : GREY, 1, 0);
+  prompt(160 + two, "PRESS TO START");
 }
 static void scene_card(u32 pr, float dt) {
   cardT += dt; ball.t += dt; SV.ht = ball.t;
@@ -915,12 +837,12 @@ static void scene_done(u32 pr, float dt) {
   int h = cur_hole(), s = stars_for(h, lastScore); char b[40];
   panel(70, 60, 180, 120);
   textc(160, 70, score_name(lastScore, hole_par(h)), lastScore <= hole_par(h) ? YEL1 : LGREY, 1, 1);
-  b[0] = 0; sputi(b, lastScore, 0); scat(b, lastScore == 1 ? " STROKE" : " STROKES"); textc(160, 88, b, WHITE, 2, 1);
+  label(b, "", lastScore); scat(b, lastScore == 1 ? " STROKE" : " STROKES"); textc(160, 88, b, WHITE, 2, 1);
   for (int k = 0; k < 3; k++) star14(128 + k * 22, 114, k < s && doneT > 0.25f * (k + 1) ? YEL1 : STONE0, k < s ? WOOD0 : -1);
   if (newBest) textc(160, 134, "NEW BEST!", GRN2, 1, 0);
   if (!practice) { int tot = 0, par = 0; for (int i = 0; i <= SV.hole; i++) { tot += SV.card[i]; par += hole_par(SV.garden * HPG + i); }
-    b[0] = 0; scat(b, "ROUND "); sputi(b, tot, 0); scat(b, " ("); int d = tot - par; if (d > 0) scat(b, "+"); if (d) sputi(b, d, 0); else scat(b, "E"); scat(b, ")"); textc(160, 148, b, LGREY, 1, 0); }
-  textc(160, 164, "PRESS TO GO ON", (int)(T * 2) & 1 ? WHITE : GREY, 1, 0);
+    label(b, "ROUND ", tot); versus_par(b, tot - par); textc(160, 148, b, LGREY, 1, 0); }
+  prompt(164, "PRESS TO GO ON");
   if (doneT > 0.4f && (pr & (MP_PLAY | MP_CENTER))) {
     snd(MSND_MENU);
     if (practice) { SV.mode = MODE_NONE; scene = SC_PICK; sel = SV.hole; dirty = 1; return; }
@@ -933,14 +855,14 @@ static void scene_round(u32 pr, float dt) {
   int g = SV.garden; char b[40]; textc(160, 42, GARDEN_NAME[g], YEL1, 1, 1);
   int tot = 0, par = 0;
   for (int i = 0; i < HPG; i++) { int h = g * HPG + i, y = 60 + i * 16; tot += SV.card[i]; par += hole_par(h);
-    b[0] = 0; sputi(b, i + 1, 0); scat(b, " "); scat(b, HOLES[h].name); text(44, y, b, LGREY, 1);
-    b[0] = 0; sputi(b, SV.card[i], 0); textr(250, y, b, SV.card[i] < hole_par(h) ? YEL1 : SV.card[i] == hole_par(h) ? WHITE : PINK, 1);
-    b[0] = 0; scat(b, "/"); sputi(b, hole_par(h), 0); text(254, y, b, GREY, 1); }
+    hole_label(b, i, h); text(44, y, b, LGREY, 1);
+    label(b, "", SV.card[i]); textr(250, y, b, SV.card[i] < hole_par(h) ? YEL1 : SV.card[i] == hole_par(h) ? WHITE : PINK, 1);
+    label(b, "/", hole_par(h)); text(254, y, b, GREY, 1); }
   hline(44, 276, 157, WOOD1);
-  b[0] = 0; scat(b, "TOTAL "); sputi(b, tot, 0); scat(b, " ("); int d = tot - par; if (d > 0) scat(b, "+"); if (d) sputi(b, d, 0); else scat(b, "E"); scat(b, ")"); textc(160, 164, b, WHITE, 1, 1);
+  label(b, "TOTAL ", tot); versus_par(b, tot - par); textc(160, 164, b, WHITE, 1, 1);
   if (roundNewBest) textc(160, 180, "NEW BEST ROUND!", GRN2, 1, 0);
   if (roundUnlock && g + 1 < NGARDEN) { b[0] = 0; scat(b, GARDEN_NAME[g + 1]); scat(b, " IS OPEN!"); textc(160, 194, b, (int)(T * 3) & 1 ? YEL2 : YEL1, 1, 0); }
-  textc(160, 208, "PRESS TO GO ON", (int)(T * 2) & 1 ? WHITE : GREY, 1, 0);
+  prompt(208, "PRESS TO GO ON");
   if (doneT > 0.5f && (pr & (MP_PLAY | MP_CENTER))) { snd(MSND_MENU); scene = SC_GARDEN; practice = 0; pickG = roundUnlock ? g + 1 : g; if (pickG >= SV.opened) pickG = SV.opened - 1; }
 }
 static void scene_balls(u32 pr) {
@@ -950,21 +872,17 @@ static void scene_balls(u32 pr) {
   for (int i = 0; i < NBALL; i++) { int y = 66 + i * 18, open = ts >= BALL_STARS[i];
     if (i == sel) rectf(48, y - 3, 224, 16, NIGHT);
     if (open) { int keep = SV.ball; SV.ball = (u8)i; draw_ball(62, y + 4, 3); SV.ball = (u8)keep; } else circf(62, y + 4, 3, GREY);
-    text(74, y, open ? BALL_NAME[i] : "LOCKED", open ? (i == SV.ball ? YEL1 : WHITE) : GREY, 1);
-    if (!open) { b[0] = 0; sputi(b, BALL_STARS[i], 0); star7(238, y, YEL1); textr(234, y, b, LGREY, 1); } else if (i == SV.ball) textr(270, y, "ON", GRN2, 1); }
-  b[0] = 0; scat(b, "LONG AIM LINE AT "); sputi(b, STARS_GUIDE, 0); text(50, 176, b, ts >= STARS_GUIDE ? GRN2 : GREY, 1);
-  b[0] = 0; scat(b, "SLOWER METER AT "); sputi(b, STARS_STEADY, 0); text(50, 190, b, ts >= STARS_STEADY ? GRN2 : GREY, 1);
+    text(74, y, open ? DATA->ball_name[i] : "LOCKED", open ? (i == SV.ball ? YEL1 : WHITE) : GREY, 1);
+    if (!open) { label(b, "", BALL_STARS[i]); star7(238, y, YEL1); textr(234, y, b, LGREY, 1); } else if (i == SV.ball) textr(270, y, "ON", GRN2, 1); }
+  label(b, "LONG AIM LINE AT ", STARS_GUIDE); text(50, 176, b, ts >= STARS_GUIDE ? GRN2 : GREY, 1);
+  label(b, "SLOWER METER AT ", STARS_STEADY); text(50, 190, b, ts >= STARS_STEADY ? GRN2 : GREY, 1);
   if (pr & MP_LEFT) { scene = SC_TITLE; sel = 0; snd(MSND_MENU); return; }
   if (pr & (MP_PLAY | MP_CENTER)) { if (ts >= BALL_STARS[sel]) { SV.ball = (u8)sel; dirty = 1; snd(MSND_MENU); } else snd(MSND_DENY); }
 }
 static int helpFrom = SC_TITLE;
 static void scene_help(u32 pr) {
   title_bg(); panel(24, 40, 272, 176);
-  static const char *P[3][7] = {
-    { "HOW TO PLAY  1/3", "SPIN THE WHEEL TO AIM.", "PRESS PLAY OR CENTRE: THE", "POWER BAR STARTS MOVING.", "PRESS AGAIN TO PUTT.", ">> SWITCHES FINE AIM.", "<< CANCELS THE POWER BAR." },
-    { "THE GARDENS  2/3", "BUMPERS KICK THE BALL BACK.", "SAND SLOWS IT DOWN.", "THE POND COSTS A STROKE.", "ARROWS ARE SLOPES.", "ICE HARDLY SLOWS AT ALL.", "BURROWS POP OUT ELSEWHERE." },
-    { "STARS  3/3", "UNDER PAR: 3 STARS.", "PAR: 2 STARS.", "UP TO 2 OVER: 1 STAR.", "STARS UNLOCK BALLS, A", "LONGER AIM LINE AND A", "SLOWER POWER BAR." } };
-  for (int i = 0; i < 7; i++) { if (i == 0) textc(160, 50, P[helpPage][0], YEL1, 1, 1); else text(40, 62 + i * 18, P[helpPage][i], WHITE, 1); }
+  for (int i = 0; i < 7; i++) { if (i == 0) textc(160, 50, DATA->help[helpPage][0], YEL1, 1, 1); else text(40, 62 + i * 18, DATA->help[helpPage][i], WHITE, 1); }
   textc(160, 200, "SPIN: PAGE   << BACK", GREY, 1, 0);
   if (nav > 0 && helpPage < 2) helpPage++; else if (nav < 0 && helpPage > 0) helpPage--;
   if (pr & (MP_PLAY | MP_CENTER)) { if (helpPage < 2) helpPage++; else { scene = helpFrom; snd(MSND_MENU); } }
@@ -974,7 +892,7 @@ static void scene_help(u32 pr) {
 /* ================= API ================= */
 static void fresh_save(void) { memset(&SV, 0, sizeof SV); SV.magic = MAGIC; SV.ver = VER; SV.opened = 1; }
 void mp_init(uint32_t seed) {
-  rs = seed | 1u; fresh_save(); build_tiles(); make565(); load_hole(0); scene = SC_TITLE; sel = 0; clear_fx();
+  rs = seed | 1u; fresh_save(); make565(); load_hole(0); scene = SC_TITLE; sel = 0; clear_fx();
 }
 void mp_wheel(int ticks) { wheelAcc += ticks; }
 void mp_tick(uint32_t btn, float dt) {
@@ -1091,9 +1009,11 @@ unsigned b6_bind(unsigned char *memory)
   fx__p = (void *)(memory + at); at += (sizeof *fx__p + 15) & ~15u;
   tileHash__p = (void *)(memory + at); at += (sizeof *tileHash__p + 15) & ~15u;
   segs__p = (void *)(memory + at); at += (sizeof *segs__p + 15) & ~15u;
-  TILE__p = (void *)(memory + at); at += (sizeof *TILE__p + 15) & ~15u;
   tileSegs__p = (void *)(memory + at); at += (sizeof *tileSegs__p + 15) & ~15u;
   fb__p = (void *)(memory + at); at += (sizeof *fb__p + 15) & ~15u;
+  tileSegN__p = (void *)(memory + at); at += (sizeof *tileSegN__p + 15) & ~15u;
+  movers__p = (void *)(memory + at); at += (sizeof *movers__p + 15) & ~15u;
+  bumpers__p = (void *)(memory + at); at += (sizeof *bumpers__p + 15) & ~15u;
   *(void **)&scr = (void *)fb;
   return at;
 }

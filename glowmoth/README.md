@@ -1,4 +1,4 @@
-# Glowmoth · v1
+# Glowmoth · v2
 
 An original pixel-art one-button flying game for a 320x240 screen and an iPod-style click wheel. Wick the glowmoth flies home across Hush Marsh at night. Press to flap, let go to sink, and slip through the gaps between giant reeds. Each reed you pass is a point.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh glowmoth                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 glowmoth       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE glowmoth       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.glowmoth.b6dev` (ID `dev.glowmoth`).

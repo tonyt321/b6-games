@@ -593,7 +593,9 @@ uint32_t hb_save_size(void) { return sizeof SV; }
 int hb_save_dirty(void) { int d = dirty; dirty = 0; return d; }
 int hb_load(const uint8_t *data, uint32_t size) {
   if (size != sizeof SV) return 0; const Save *s = (const Save *)data; if (s->magic != GAME_MAGIC || s->ver != GAME_VER) return 0;
-  memcpy(&SV, data, sizeof SV); muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
+  memcpy(&SV, data, sizeof SV);
+  if (SV.best > 9999999) SV.best = 9999999; if (SV.best2 > 9999999) SV.best2 = 9999999;   /* a damaged save: keep printed numbers short */
+  muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
   scene = SC_TITLE; sel = 0; return 1;
 }
 

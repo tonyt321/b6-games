@@ -30,4 +30,5 @@
     { 220, 50, 160, 70 }, /* DENY */ \
 }
 // sfx end
+#define G_RECTS 64   /* late stages change up to 56 areas a frame */
 #include "../common/b6game.h"

@@ -627,11 +627,11 @@ static void scene_help(u32 pr) {
       "Watch for a gap coming round, then throw." },
     { "Every 5th stage is a boss. Beat one to start there next time and win 3 apples.",
       "10 apples buy one continue per run. Apples also unlock new quill colours.",
-      "Back (<<) pauses. The game saves by itself.",
-      "The MENU button is not used." } };
+      "<< pauses. The game saves by itself.",
+      "MENU leaves the game." } };
   textc(160, 20, helpPage == 0 ? "HOW TO PLAY" : helpPage == 1 ? "THORNS, APPLES, SPIN" : "BOSSES AND APPLES", GOLD, 1, 0);
   int y = 40; for (int i = 0; i < 4; i++) y = textw(26, y, P[helpPage][i], i & 1 ? LILAC : WHITE, 34) + 8;
-  char b[28] = "PAGE "; sputi(b, helpPage + 1, 0); scat(b, "/3  PLAY: NEXT"); textc(160, 214, b, PEACH, 1, 0);
+  char b[28] = "PAGE "; sputi(b, helpPage + 1, 0); scat(b, "/3  PRESS: NEXT"); textc(160, 214, b, PEACH, 1, 0);
   if (pr & (QS_PLAY | QS_CENTER | QS_RIGHT)) { helpPage++; snd(QSND_MENU); if (helpPage > 2) { helpPage = 0; scene = helpFrom; sel = 0; } }
   else if (nav > 0 && helpPage < 2) helpPage++; else if (nav < 0 && helpPage > 0) helpPage--;
   else if (pr & QS_LEFT) { helpPage = 0; scene = helpFrom; sel = helpFrom == SC_TITLE ? 3 : 0; snd(QSND_MENU); }
@@ -675,6 +675,7 @@ int qs_load(const uint8_t *data, uint32_t size) {
   if (SV.style >= NSTYLE || !style_open(SV.style)) SV.style = 0;
   if (SV.checkpoint % 5) SV.checkpoint -= SV.checkpoint % 5;
   if (SV.checkpoint > 995) SV.checkpoint = 995;
+  if (SV.bestScore > 9999999u) SV.bestScore = 0; if (SV.bestStage > 9999) SV.bestStage = 0; if (SV.apples > SV.applesTotal) SV.apples = 0;
   muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
   scene = SC_TITLE; sel = 0; nstuck = 0; return 1;
 }

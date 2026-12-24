@@ -274,7 +274,7 @@ static float T, overT;
 #define LVL_WORD "BEST TOWER"
 static const char *const HELP[][4] = {
   { "HOW TO PLAY", "THE BALL KEEPS BOUNCING. SPIN THE WHEEL TO TURN THE TOWER UNDER IT.",
-    "LINE UP A GAP AND THE BALL DROPS TO THE NEXT PLATFORM. REACH THE GOLD PLATFORM AT THE BOTTOM.", "DON'T LAND ON RED. THREE BALLS. BACK PAUSES." },
+    "LINE UP A GAP AND THE BALL DROPS TO THE NEXT PLATFORM. REACH THE GOLD PLATFORM AT THE BOTTOM.", "DON'T LAND ON RED. THREE BALLS. << PAUSES." },
   { "FIRE BALL", "DROP THROUGH THREE PLATFORMS WITHOUT A BOUNCE AND THE BALL CATCHES FIRE.",
     "A FIRE BALL SMASHES THE NEXT PLATFORM IT LANDS ON, RED OR NOT.", "DROPS IN A ROW SCORE MORE. EACH TOWER IS TALLER." } };
 #define NHELP 2
@@ -561,7 +561,7 @@ void tdt_report(void) {
 
 /* ================= shared screens: title, how to play, pause, game over ================= */
 static void fresh_save(void) { memset(&SV, 0, sizeof SV); SV.magic = MAGIC; SV.ver = VER; }
-static void fix_save(void) { if (SV.mute > 1) SV.mute = 0; }
+static void fix_save(void) { if (SV.mute > 1) SV.mute = 0; if (SV.best > 9999999u) SV.best = 0; if (SV.bestLvl > 9999) SV.bestLvl = 0; }   /* a damaged save must not overflow the text buffers */
 static int nav_step(int wh) { menuAcc += wh; int n = menuAcc / 3; menuAcc -= n * 3; return n; }
 static void begin_run(void) { fx_clear(); newBest = newLvl = 0; SV.runs++; dirty = 1; scene = SC_PLAY; menuAcc = 0; game_reset(); snd(4); }
 static void finish_run(void) {

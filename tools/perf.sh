@@ -10,7 +10,8 @@ mkdir -p build/perf
 one() {
   g=$1
   printf '#define G_PERF\n#include "../../%s/main.c"\n' "$g" > "build/perf/$g.c"
-  python -B -S ../firmware/apps/kit.py dev "build/perf/$g.c" --id "dev.p-$g" --name "Timing $g" --game --output build/perf >/dev/null 2>&1 || { echo "$g build failed" > "build/perf/$g.txt"; return; }
+  data=; [ -f "$g/data.bin" ] && data="--data $g/data.bin"
+  python -B -S ../firmware/apps/kit.py dev "build/perf/$g.c" --id "dev.p-$g" --name "Timing $g" --game $data --output build/perf >/dev/null 2>&1 || { echo "$g build failed" > "build/perf/$g.txt"; return; }
   timeout 900 wsl.exe -d Ubuntu --exec env "B6_TESTER=Native apps" "B6_TEST_LABEL=Game pack timing $g" \
     python3 -B -u ../firmware/sim/shelf_lab.py --image "$image" --package "build/perf/dev.p-$g.b6dev" --keys "$KEYS" > "build/perf/$g.log" 2>&1
   run=$(sed -n 's/^RUN //p' "build/perf/$g.log" | tail -1)

@@ -1,4 +1,4 @@
-# Batterflip · v1
+# Batterflip · v2
 
 A simple flip-and-stack pancake game in plain flat shapes, for a 320x240 screen and an iPod-style click wheel. A cook stands in the background. A pancake drops from the top onto a tilted pan on the left and slides down it. Press to stop it, let go to flip it across onto the stack on the plate held up on the right.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh batterflip                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 batterflip       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE batterflip       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.batterflip.b6dev` (ID `dev.batterflip`).

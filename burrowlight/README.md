@@ -4,11 +4,9 @@ An original pixel-art dig-down mining game for a 320x240 screen and an iPod-styl
 
 Ported from the game pack. The engine is [bl.c](bl.c),
 unchanged except that `tools/port.py` moved its large arrays into the app's
-work memory. [main.c](main.c) connects it to B6 through
+work memory; most of it runs from `data.bin` through a small interpreter (`vm.h`, `gendata.py`). [main.c](main.c) connects it to B6 through
 [common/b6game.h](../common/b6game.h). The original notes are in
 [ORIGINAL.md](ORIGINAL.md).
-
-**Does not fit yet.** The code is 43116 bytes over the 32,512-byte app slot, so the kit builds no package. It passes the desktop test only.
 
 | Control | Action |
 | --- | --- |
@@ -30,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh burrowlight                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 burrowlight       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE burrowlight       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.burrowlight.b6dev` (ID `dev.burrowlight`).

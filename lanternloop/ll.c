@@ -647,7 +647,7 @@ static void scene_end(u32 pr, float dt) {
   if (endUnlock) { b[0] = 0; scat(b, "NIGHT "); sputi(b, lastNight + 2, 0); scat(b, " IS OPEN"); textc(160, y, b, YEL2, 1, 0); y += 12; }
   if (endUnlock && lastNight == 3) { textc(160, y, "THE LONG NIGHT IS OPEN", PUR2, 1, 0); y += 12; }
   if (endPerk >= 0) { b[0] = 0; scat(b, "NEW CHARM: "); scat(b, PERK_NAME[endPerk]); textc(160, y, b, (int)(T * 3) & 1 ? YEL2 : YEL1, 1, 0); y += 12; }
-  static const char *IT[2] = { "AGAIN", "MENU" }; IT[0] = lastWasEndless ? "AGAIN" : endPass && lastNight + 1 < NNIGHT ? "NEXT NIGHT" : "TRY AGAIN";
+  static const char *IT[2] = { "AGAIN", "TITLE" }; IT[0] = lastWasEndless ? "AGAIN" : endPass && lastNight + 1 < NNIGHT ? "NEXT NIGHT" : "TRY AGAIN";
   sel = (sel + nav + 20) % 2; menu_list(110, 172, IT, 1, sel == 0 ? 0 : -1); menu_list(200, 172, IT + 1, 1, sel == 1 ? 0 : -1);
   if (endT > 0.5f && (pr & (LL_PLAY | LL_CENTER))) {
     snd(LSND_MENU);

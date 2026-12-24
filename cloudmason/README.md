@@ -1,4 +1,4 @@
-# Cloudmason · v1
+# Cloudmason · v2
 
 An original pixel-art one-button tower stacking game for a 320x240 screen and an iPod-style click wheel. Tuck the mole wants to see above the clouds. A stone slab slides back and forth with Tuck riding on it; press to drop it. Whatever hangs past the floor below is trimmed off, so the next slab is smaller.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh cloudmason                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 cloudmason       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE cloudmason       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.cloudmason.b6dev` (ID `dev.cloudmason`).

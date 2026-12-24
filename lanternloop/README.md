@@ -1,4 +1,4 @@
-# Lanternloop · v1
+# Lanternloop · v2
 
 An original pixel-art hoop toss game for a 320x240 screen and an iPod-style click wheel. Pim the possum spends every night of the travelling fair on an old crate, throwing glowing balls through the lantern hoops that float over the tents. Clear 12 nights in three fairs, then see how long you last in the Long Night.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh lanternloop                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 lanternloop       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE lanternloop       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.lanternloop.b6dev` (ID `dev.lanternloop`).

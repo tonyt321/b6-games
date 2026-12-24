@@ -32,4 +32,5 @@
     { 220, 50, 160, 70 }, /* DENY */ \
 }
 // sfx end
+#define G_MUSIC
 #include "../common/b6game.h"

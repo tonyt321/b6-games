@@ -1,4 +1,4 @@
-# Twirldrop · v1
+# Twirldrop · v2
 
 An original pixel-art game for a 320x240 screen and an iPod-style click wheel. A ball keeps bouncing on a tall tower of round platforms. Each platform has a gap, and some have red hot patches. Spin the wheel to turn the tower so the ball drops through the gaps, all the way down to the gold goal.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh twirldrop                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 twirldrop       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE twirldrop       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.twirldrop.b6dev` (ID `dev.twirldrop`).

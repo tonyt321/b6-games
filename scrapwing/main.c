@@ -1,7 +1,9 @@
-// scrapwing for B6. The engine in sw.c is unchanged apart from
-// tools/port.py moving its frame buffer into the app's work memory.
+// scrapwing for B6. On the player only the drawing and maths of sw.c are
+// native; the rest runs from data.bin (see vm.h and gendata.py). The desktop
+// test compiles all of sw.c.
 #ifdef __riscv
 #define SW_FREESTANDING
+#define SW_NATIVE
 #include "../common/b6soft.h"
 #endif
 // The engines put several statements on one line on purpose and keep a few
@@ -12,6 +14,9 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 #pragma GCC diagnostic ignored "-Wunused-const-variable"
 #pragma GCC diagnostic ignored "-Wunused-parameter"
+// There is room to spare in the slot for speed. Without the second option the
+// compiler turns memset into a call to itself.
+#pragma GCC optimize("O2", "no-tree-loop-distribute-patterns")
 #include "sw.c"
 #define B6G(x) sw_##x
 #define G_RECT SwRect

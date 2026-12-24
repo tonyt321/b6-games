@@ -1,4 +1,4 @@
-# Curlworm · v1
+# Curlworm · v2
 
 A smooth worm in a walled garden. It never stops moving.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh curlworm                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 curlworm       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE curlworm       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.curlworm.b6dev` (ID `dev.curlworm`).

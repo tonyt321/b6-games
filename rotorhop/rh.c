@@ -473,9 +473,9 @@ u32 rht_bot(void) {
   if (botWantFlip) { if (botTimer-- <= 0) { botWantFlip = 0; lastPress = 1; return RH_PLAY; } return 0; }
   if (((int)(C.t * 60)) % 3) return 0;
   Cop a = C, b = C; b.d = -b.d;
-  float stay = 0, flip = 0; int fa = 0, fb = 0;
-  for (; fa < 6 && !cop_frame(&a, 1.f / 60); fa++) ; for (; fb < 6 && !cop_frame(&b, 1.f / 60); fb++) ;
-  stay = fa < 6 ? fa : 6 + plan_eval(a, 6); flip = fb < 6 ? fb : 6 + plan_eval(b, 6);
+  float stay = 0, flip = 0; int fa = 0, fl = 0;
+  for (; fa < 6 && !cop_frame(&a, 1.f / 60); fa++) ; for (; fl < 6 && !cop_frame(&b, 1.f / 60); fl++) ;
+  stay = fa < 6 ? fa : 6 + plan_eval(a, 6); flip = fl < 6 ? fl : 6 + plan_eval(b, 6);
   if (flip > stay + 0.5f) { botWantFlip = 1; botTimer = (int)(grnd() * botNoise * 60); if (botTimer <= 0) { botWantFlip = 0; lastPress = 1; return RH_PLAY; } }
   return 0;
 }
@@ -570,6 +570,7 @@ int rh_save_dirty(void) { int d = dirty; dirty = 0; return d; }
 int rh_load(const uint8_t *data, uint32_t size) {
   if (size != sizeof SV) return 0; const Save *s = (const Save *)data; if (s->magic != GAME_MAGIC || s->ver != GAME_VER) return 0;
   memcpy(&SV, data, sizeof SV); muted = SV.mute ? 1 : 0; SV.mute = (u8)muted;
+  if (SV.best > 9999999u) SV.best = 0; if (SV.best2 > 9999999u) SV.best2 = 0;   /* a damaged save must not overflow the text buffers */
   scene = SC_TITLE; sel = 0; return 1;
 }
 

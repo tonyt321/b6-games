@@ -1,4 +1,4 @@
-# Hoopdrift · v1
+# Hoopdrift · v2
 
 A simple one-button basketball shooting game for a 320x240 screen and an iPod-style click wheel, in plain flat shapes. One button does the playing. The wheel only scrolls the menus.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh hoopdrift                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 hoopdrift       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE hoopdrift       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.hoopdrift.b6dev` (ID `dev.hoopdrift`).

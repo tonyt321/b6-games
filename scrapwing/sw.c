@@ -1,4 +1,9 @@
-/* Scrapwing engine. See sw.h. Plain C99, single file, no libc, no heap. */
+/* Scrapwing engine. See sw.h. Plain C99, single file, no libc, no heap.
+ *
+ * Builds three ways. Normally: everything, as in the original. For B6 the code
+ * is too big for the app slot, so it is split: SW_NATIVE keeps the maths, the
+ * drawing and the per-pixel loops (blocks marked #ifndef SW_VM), and SW_VM is
+ * the rest, compiled into data.bin by gendata.py and run by vm.h. */
 #include "sw.h"
 #ifdef SW_TEST
 #include <stdio.h>
@@ -7,12 +12,12 @@
 void *memset(void *d, int c, size_t n);
 void *memcpy(void *d, const void *s, size_t n);
 
-#if defined(SW_FREESTANDING)
+#if defined(SW_FREESTANDING) && !defined(SW_VM)
 void *memset(void *d, int c, size_t n) { unsigned char *p = d; while (n--) *p++ = (unsigned char)c; return d; }
 void *memcpy(void *d, const void *s, size_t n) { unsigned char *p = d; const unsigned char *q = s; while (n--) *p++ = *q++; return d; }
 #endif
 
-typedef uint8_t u8; typedef int8_t i8; typedef int16_t i16; typedef uint16_t u16; typedef int32_t i32; typedef uint32_t u32;
+typedef uint8_t u8; typedef int8_t i8; typedef int16_t i16; typedef uint16_t u16; typedef int32_t i32; typedef uint32_t u32; typedef int64_t i64; typedef uint64_t u64;
 
 /* ================= math ================= */
 #define PI 3.14159265f
@@ -20,14 +25,18 @@ typedef uint8_t u8; typedef int8_t i8; typedef int16_t i16; typedef uint16_t u16
 #define D2R 0.017453293f
 #define G 9.8f
 static float fabs_(float x) { return x < 0 ? -x : x; }
+static int mini(int a, int b) { return a < b ? a : b; }
+static int maxi(int a, int b) { return a > b ? a : b; }
+static float signf(float x) { return x > 0 ? 1.f : x < 0 ? -1.f : 0.f; }
+#ifdef SW_VM
+float floor_(float x), sqrt_(float x), minf(float a, float b), maxf(float a, float b), clampf(float v, float a, float b), wrap(float a), sin_(float x), cos_(float x);
+float atan2_(float y, float x), exp_(float x), log_(float x), hyp(float x, float y), hash2(i32 i, i32 j), nz(float u);
+#else
 static float floor_(float x) { return __builtin_floorf(x); }
 static float sqrt_(float x) { return x > 0 ? __builtin_sqrtf(x) : 0; }
 static float minf(float a, float b) { return a < b ? a : b; }
 static float maxf(float a, float b) { return a > b ? a : b; }
 static float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
-static int mini(int a, int b) { return a < b ? a : b; }
-static int maxi(int a, int b) { return a > b ? a : b; }
-static float signf(float x) { return x > 0 ? 1.f : x < 0 ? -1.f : 0.f; }
 static float wrap(float a) { return a - TAU * floor_((a + PI) / TAU); }
 static float sin_(float x) {
   x = wrap(x);
@@ -54,10 +63,20 @@ static float log_(float x) {
   float m = u.f, t = (m - 1) / (m + 1), t2 = t * t; return e * 0.6931472f + 2 * t * (1 + t2 * (1.f / 3 + t2 * (0.2f + t2 / 7.f)));
 }
 static float hyp(float x, float y) { return sqrt_(x * x + y * y); }
+static float hash2(i32 i, i32 j) { u32 h = (u32)i * 374761393u + (u32)j * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; return (h >> 8) * (1.f / 16777216.f); }
+/* sin(u) * .5 + sin(2.3u + 1.7) * .3 + sin(5.1u + .3) * .2, for one hill column at a
+ * time, so it reads a sine table in fixed point: the phase is 2^20 a turn */
+static i16 nzSin[1025];
+static int nz_sin(u32 p) { u32 i = p >> 10 & 1023, f = p & 1023; return nzSin[i] + (((nzSin[i + 1] - nzSin[i]) * (int)f) >> 10); }
+static float nz(float u) {
+  if (!nzSin[256]) for (int i = 0; i <= 1024; i++) nzSin[i] = (i16)(int)(sin_(i * (TAU / 1024)) * 16384 + (i < 512 ? 0.5f : -0.5f));
+  float k = u * (1 / TAU); u32 p = (u32)(int)((k - floor_(k * 0.1f) * 10) * 1048576.f); /* 10 turns: all three waves repeat */
+  return (nz_sin(p) * 5 + nz_sin(p * 23 / 10 + 283706) * 3 + nz_sin(p * 51 / 10 + 50066) * 2) * (1.f / 163840);
+}
+#endif
+#ifndef SW_NATIVE
 static u32 rs = 1;
 static float rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs >> 8) * (1.f / 16777216.f); }
-static float hash2(i32 i, i32 j) { u32 h = (u32)i * 374761393u + (u32)j * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; return (h >> 8) * (1.f / 16777216.f); }
-static float nz(float u) { return sin_(u) * 0.5f + sin_(u * 2.3f + 1.7f) * 0.3f + sin_(u * 5.1f + 0.3f) * 0.2f; }
 
 /* ================= strings ================= */
 static char *scat(char *d, const char *s) { while (*d) d++; while (*s) *d++ = *s++; *d = 0; return d; }
@@ -74,20 +93,21 @@ static void sdist(char *d, float m) {
   if (m < 10000) { i32 t = (i32)(m / 100 + 0.5f); sputi(d, t / 10, 0); if (t % 10) { scat(d, "."); sputi(d, t % 10, 0); } scat(d, " KM"); return; }
   sputi(d, (i32)(m / 1000 + 0.5f), 1); scat(d, " KM");
 }
+#endif
 
 /* ================= palette and drawing ================= */
+enum { INK, NIGHT, SLATE, STEEL, GREYB, LGREY, WHITE, DBROWN, BROWN, TAN, SAND, DRED, RED, ORANGE, YELLOW, PYELLOW,
+  DGREEN, GREEN, LGREEN, DBLUE, BLUE, SKY, PSKY, CYAN, DMAG, PURPLE, PINK, RGREY, RDARK, DESERT, DIRT, LILAC, CLEAR = 255 };
+#ifndef SW_VM
 static const u32 PAL[32] = {
   0x0b0d12, 0x1b2233, 0x2f3b55, 0x4a5a78, 0x7d8aa3, 0xb9c3cf, 0xf4f1e8, 0x3d2a1e,
   0x6b4a2b, 0xa8794a, 0xd9b27a, 0x8c1a14, 0xe23b30, 0xff7a1a, 0xffc83d, 0xfff2a8,
   0x1f5e2c, 0x3e9b4f, 0x86c766, 0x0e3a5a, 0x1d6fb8, 0x4fb0ea, 0xa9dcf3, 0x2ee6d6,
   0x5a1638, 0xb34dff, 0xff8fc8, 0x9aa0a8, 0x5d636c, 0xc98c55, 0x7a5f43, 0xe9a6ff };
-enum { INK, NIGHT, SLATE, STEEL, GREYB, LGREY, WHITE, DBROWN, BROWN, TAN, SAND, DRED, RED, ORANGE, YELLOW, PYELLOW,
-  DGREEN, GREEN, LGREEN, DBLUE, BLUE, SKY, PSKY, CYAN, DMAG, PURPLE, PINK, RGREY, RDARK, DESERT, DIRT, LILAC, CLEAR = 255 };
 static u16 PAL565[32];
 static u8 (*fb__p)[SW_W * SW_H];
 #define fb (*fb__p)
 
-static int lowfx = 0;
 typedef struct { u8 *px; int w, h; } Surf;
 static Surf scr = { 0, SW_W, SW_H };
 static Surf *S_ = &scr;
@@ -103,7 +123,10 @@ static void recto(int x, int y, int w, int h, int c) { hline(x, x + w - 1, y, c)
 static void ditherh(int x0, int x1, int y, int c1, int c2, int lvl) { /* lvl 0..16: share of c2 */
   if ((unsigned)y >= (unsigned)S_->h) return; x0 = maxi(0, x0); x1 = mini(S_->w - 1, x1);
   u8 *p = S_->px + y * S_->w; const u8 *b = BAYER + (y & 3) * 4;
-  for (int x = x0; x <= x1; x++) p[x] = (u8)(b[x & 3] < lvl ? c2 : c1);
+  u32 four = 0; for (int k = 3; k >= 0; k--) four = four << 8 | (u8)(b[k] < lvl ? c2 : c1);
+  int x = x0; for (; x <= x1 && (x & 3); x++) p[x] = (u8)(four >> (x & 3) * 8);
+  for (; x + 3 <= x1; x += 4) __builtin_memcpy(__builtin_assume_aligned(p + x, 4), &four, 4); /* both surfaces start aligned */
+  for (; x <= x1; x++) p[x] = (u8)(four >> (x & 3) * 8);
 }
 static void dot50(int x0, int y0, int w, int h, int c) { for (int y = maxi(0, y0); y < mini(S_->h, y0 + h); y++) for (int x = maxi(0, x0); x < mini(S_->w, x0 + w); x++) if ((x + y) & 1) S_->px[y * S_->w + x] = (u8)c; }
 static void line(int x0, int y0, int x1, int y1, int c) {
@@ -134,25 +157,24 @@ static void trif(int x0, int y0, int x1, int y1, int x2, int y2, int c) {
   }
 }
 /* 3x5 font */
-static const char *FONT = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_";
-static const char *GLY[] = {
-  "000000000000000", "010010010000010", "101101000000000", "101111101111101", "011110010011110", "101001010100101", "010101010101011", "010010000000000",
-  "001010010010001", "100010010010100", "000101010101000", "000010111010000", "000000000010100", "000000111000000", "000000000000010", "001001010100100",
-  "111101101101111", "010110010010111", "111001111100111", "111001011001111", "101101111001001", "111100111001111", "111100111101111", "111001010010010",
-  "111101111101111", "111101111001111", "000010000010000", "000010000010100", "001010100010001", "000111000111000", "100010001010100", "111001011000010",
-  "010101111100011", "010101111101101", "110101110101110", "011100100100011", "110101101101110", "111100110100111", "111100110100100", "011100101101011",
-  "101101111101101", "111010010010111", "001001001101010", "101101110101101", "100100100100111", "101111111101101", "110101101101101", "010101101101010",
-  "110101110100100", "010101101110011", "110101110101101", "011100010001110", "111010010010010", "101101101101111", "101101101101010", "101101111111101",
-  "101101010101101", "101101010010010", "111001010100111", "110100100100110", "100100010001001", "011001001001011", "010111101000000", "000000000000111" };
-static int glyph(char ch) { if (ch >= 'a' && ch <= 'z') ch = (char)(ch - 32); if (ch == '{') return -2; for (int i = 0; FONT[i]; i++) if (FONT[i] == ch) return i; return 0; }
+/* ASCII 32..95, one bit a pixel, row by row from bit 14 */
+static const u16 GLY[64] = {
+  0x0000, 0x2482, 0x5a00, 0x5f7d, 0x3c9e, 0x52a5, 0x2aab, 0x2400,
+  0x1491, 0x4494, 0x0aa8, 0x05d0, 0x0014, 0x01c0, 0x0002, 0x12a4,
+  0x7b6f, 0x2c97, 0x73e7, 0x72cf, 0x5bc9, 0x79cf, 0x79ef, 0x7292,
+  0x7bef, 0x7bcf, 0x0410, 0x0414, 0x1511, 0x0e38, 0x4454, 0x72c2,
+  0x2be3, 0x2bed, 0x6bae, 0x3923, 0x6b6e, 0x79a7, 0x79a4, 0x396b,
+  0x5bed, 0x7497, 0x126a, 0x5bad, 0x4927, 0x5fed, 0x6b6d, 0x2b6a,
+  0x6ba4, 0x2b73, 0x6bad, 0x388e, 0x7492, 0x5b6f, 0x5b6a, 0x5bfd,
+  0x5aad, 0x5a92, 0x72a7, 0x6926, 0x4889, 0x324b, 0x2f40, 0x0007,
+};
 static int text(int x, int y, const char *s, int c, int sc) {
   int x0 = x;
   for (; *s; s++) {
     if (*s == '\n') { y += 7 * sc; x = x0; continue; }
-    int gi = glyph(*s);
-    if (gi == -2) { /* down arrow */ const char *d = "000111111010000"; for (int r = 0; r < 5; r++) for (int k = 0; k < 3; k++) if (d[r * 3 + k] == '1') rectf(x + k * sc, y + r * sc, sc, sc, c); x += 4 * sc; continue; }
-    const char *g = GLY[gi];
-    for (int r = 0; r < 5; r++) for (int k = 0; k < 3; k++) if (g[r * 3 + k] == '1') { if (sc == 1) pset(x + k, y + r, c); else rectf(x + k * sc, y + r * sc, sc, sc, c); }
+    int ch = *s; if (ch >= 'a' && ch <= 'z') ch -= 32;
+    int g = ch == '{' ? 0x0fd0 /* down arrow */ : ch >= 32 && ch < 96 ? GLY[ch - 32] : 0;
+    for (int r = 0; r < 5; r++) for (int k = 0; k < 3; k++) if (g >> (14 - r * 3 - k) & 1) rectf(x + k * sc, y + r * sc, sc, sc, c);
     x += 4 * sc;
   }
   return x;
@@ -162,6 +184,61 @@ static void texts(int x, int y, const char *s, int c, int sc) { text(x + sc, y +
 static void textc(int cx, int y, const char *s, int c, int sc, int shadow) { int x = cx - tw(s, sc) / 2; if (shadow) texts(x, y, s, c, sc); else text(x, y, s, c, sc); }
 static void textr(int rx, int y, const char *s, int c, int sc) { text(rx - tw(s, sc), y, s, c, sc); }
 
+/* the craft canvas: drawn into, then rotated onto the screen */
+#define CW 48
+#define CH 36
+#define CPX 24
+#define CPY 20
+static u8 (*cbuf__p)[CW * CH];
+#define cbuf (*cbuf__p)
+ static Surf csurf = { 0, CW, CH };
+static void canvas(int on) { if (on) { S_ = &csurf; memset(cbuf, CLEAR, sizeof cbuf); } else S_ = &scr; }
+static void vfill(int x, int y, int end, int c) { for (; y < end; y++) pset(x, y, c); }
+/* rotate canvas onto screen; ghost = checker transparency */
+static void blit_rot(int sx, int sy, float ang, int sc, int flipy, int ghost, int sil) {
+  /* 16.16 steps: screen y is down; world angle is counter-clockwise */
+  int c = (int)(cos_(ang) * 65536.f) / sc, s = (int)(sin_(ang) * 65536.f) / sc, R2 = 30 * sc;
+  for (int dy = -R2; dy <= R2; dy++) { int y = sy + dy; if ((unsigned)y >= SW_H) continue;
+    int u = -R2 * c - dy * s + 32768, v = -R2 * s + dy * c, x = sx - R2; if (flipy) v = -v; v += 32768;
+    int vs = flipy ? -s : s;
+    for (int n = R2 * 2; n >= 0; n--, x++, u += c, v += vs) {
+      unsigned cx = (unsigned)(CPX + (u >> 16)), cy = (unsigned)(CPY + (v >> 16));
+      if (cx >= CW || cy >= CH || (unsigned)x >= SW_W || (ghost && ((x + y) & 1))) continue;
+      u8 k = cbuf[cy * CW + cx]; if (k != CLEAR) fb[y * SW_W + x] = sil ? (u8)sil : k; } }
+}
+static int skyc[5][3] = { { 0, SKY, PSKY }, { 3000, BLUE, SKY }, { 12000, DBLUE, BLUE }, { 30000, NIGHT, DBLUE }, { 50000, INK, NIGHT } };
+static void sky(float alt) {
+  int i = 0; while (i < 4 && alt >= skyc[i + 1][0]) i++;
+  int top = skyc[i][1], bot = skyc[i][2];
+  for (int y = 0; y < SW_H; y++) ditherh(0, SW_W - 1, y, top, bot, (y * 17) / SW_H);
+  if (i < 4) { /* blend toward next band near its edge */
+    float t = (alt - skyc[i][0]) / (float)(skyc[i + 1][0] - skyc[i][0]);
+    if (t > 0.6f) { int lv = (int)((t - 0.6f) / 0.4f * 16); for (int y = 0; y < SW_H; y++) { const u8 *bb = BAYER + (y & 3) * 4; u8 *p = fb + y * SW_W; for (int x = 0; x < SW_W; x++) if (bb[x & 3] < lv) p[x] = (u8)(p[x] == top ? skyc[i + 1][1] : skyc[i + 1][2]); } }
+  }
+}
+static void hills(float cx, float s, int gy, int g, int hill) {
+  for (int li = 0; li < 2; li++) {
+    float dep = li ? 0.8f : 0.55f, amp = li ? 22.f : 32.f; int base = (int)(SW_H + (gy - SW_H) * dep) - li;
+    if (base - amp * 2 > SW_H) continue;
+    int col = li ? g : hill;
+    i16 top[SW_W]; int first = SW_H, end = mini(SW_H, base + 60); float off = cx * (li ? 0.3f : 0.12f) * minf(6, s) * 0.12f, inv = li ? 1 / 50.f : 1 / 95.f, a2 = amp * (li ? 0.6f : 1.1f);
+    for (int x = 0; x < SW_W; x++) { top[x] = (i16)maxi(-1000, base - (int)(amp + nz((off + x) * inv + li * 9) * a2)); first = mini(first, top[x]); }
+    for (int y = maxi(0, first); y < end; y++) { u8 *p = fb + y * SW_W; const u8 *b = BAYER + (y & 3) * 4;
+      for (int x = 0; x < SW_W; x++) if (y >= top[x]) p[x] = (u8)(li && b[x & 3] < 6 ? hill : col); }
+  }
+}
+#else
+void pset(int x, int y, int c), hline(int x0, int x1, int y, int c), rectf(int x, int y, int w, int h, int c), recto(int x, int y, int w, int h, int c), ditherh(int x0, int x1, int y, int c1, int c2, int lvl);
+void dot50(int x0, int y0, int w, int h, int c), line(int x0, int y0, int x1, int y1, int c), ellf(int cx, int cy, int rx, int ry, int c), circf(int cx, int cy, int r, int c), ello(int cx, int cy, int rx, int ry, int c);
+void trif(int x0, int y0, int x1, int y1, int x2, int y2, int c), texts(int x, int y, const char *s, int c, int sc), textc(int cx, int y, const char *s, int c, int sc, int shadow), textr(int rx, int y, const char *s, int c, int sc);
+void canvas(int on), vfill(int x, int y, int end, int c), blit_rot(int sx, int sy, float ang, int sc, int flipy, int ghost, int sil), sky(float alt), hills(float cx, float s, int gy, int g, int hill);
+int text(int x, int y, const char *s, int c, int sc), tw(const char *s, int sc);
+#define CPX 24
+#define CPY 20
+#endif
+
+#ifndef SW_NATIVE
+static int lowfx = 0;
 /* ================= game data ================= */
 enum { U_RAMP, U_FRAME, U_WINGS, U_AERO, U_ENGINE, U_FUEL, U_FINS, U_NITRO, U_HOOK, U_MAGNET, U_SCANNER, U_POGO, U_SOLAR, NU };
 #define G0 U_NITRO /* first gadget */
@@ -233,9 +310,7 @@ enum { L_EARNED, L_RUNS, L_PERFECT, L_OVER, L_FLINGS, L_PORTALS, L_WORMS, L_WHAL
 
 #define NGOAL 46
 typedef struct { const char *grp; char name[28]; float goal; u32 reward; u8 kind, slot; } Goal; /* kind 0 best, 1 life, 2 cards */
-static Goal (*GOALS__p)[NGOAL];
-#define GOALS (*GOALS__p)
- static int ngoal = 0;
+static Goal GOALS[NGOAL]; static int ngoal = 0;
 static float next_goal_dist(void); static void next_goal(char *b);
 
 #define GHOSTN 300
@@ -353,9 +428,7 @@ static void stats_for(Stats *s, int card) {
 
 /* ================= events (floating text, sound) ================= */
 typedef struct { char t[24]; float life; int col, dx; } Float;
-static Float (*FL__p)[8];
-#define FL (*FL__p)
- static int nfl = 0;
+static Float FL[8]; static int nfl = 0;
 static char toastS[24]; static float toastT = 0; static int toastC = WHITE;
 static u8 sndq[16]; static int sndh = 0, sndt = 0;
 static void snd(int s) { int n = (sndt + 1) & 15; if (n != sndh) { sndq[sndt] = (u8)s; sndt = n; } }
@@ -630,16 +703,6 @@ static void finish_run(void) {
 
 /* ================= drawing the world ================= */
 static float T = 0; /* clock */
-static int skyc[5][3] = { { 0, SKY, PSKY }, { 3000, BLUE, SKY }, { 12000, DBLUE, BLUE }, { 30000, NIGHT, DBLUE }, { 50000, INK, NIGHT } };
-static void sky(float alt) {
-  int i = 0; while (i < 4 && alt >= skyc[i + 1][0]) i++;
-  int top = skyc[i][1], bot = skyc[i][2];
-  for (int y = 0; y < SW_H; y++) ditherh(0, SW_W - 1, y, top, bot, (y * 17) / SW_H);
-  if (i < 4) { /* blend toward next band near its edge */
-    float t = (alt - skyc[i][0]) / (float)(skyc[i + 1][0] - skyc[i][0]);
-    if (t > 0.6f) { int lv = (int)((t - 0.6f) / 0.4f * 16); for (int y = 0; y < SW_H; y++) { const u8 *bb = BAYER + (y & 3) * 4; u8 *p = fb + y * SW_W; for (int x = 0; x < SW_W; x++) if (bb[x & 3] < lv) p[x] = (u8)(p[x] == top ? skyc[i + 1][1] : skyc[i + 1][2]); } }
-  }
-}
 static void draw_cloud(int cx, int cy, int r, int c) { if (r < 1) { pset(cx, cy, c); return; } ellf(cx, cy, r, r / 2 + 1, c); ellf(cx - r / 2, cy + r / 6, r * 3 / 5, r / 3 + 1, c); ellf(cx + r / 3, cy - r / 5, r / 2 + 1, r * 2 / 5 + 1, c); }
 static void prop(int z, float k, int x, int gy, float m) {
   int h = (int)((6 + k * 8) * m), w = (int)(h * (0.6f + k * 0.6f)); if (h < 2) h = 2; if (w < 2) w = 2;
@@ -663,19 +726,12 @@ static void prop(int z, float k, int x, int gy, float m) {
 }
 
 /* ---- craft: drawn into a small canvas, then rotated onto the screen ---- */
-#define CW 48
-#define CH 36
-#define CPX 24
-#define CPY 20
-static u8 (*cbuf__p)[CW * CH];
-#define cbuf (*cbuf__p)
- static Surf csurf = { 0, CW, CH };
 static const u8 WINGC[9][2] = { { 0, 0 }, { TAN, BROWN }, { NIGHT, RED }, { WHITE, BLUE }, { SAND, BROWN }, { LGREY, GREYB }, { ORANGE, YELLOW }, { SLATE, CYAN }, { WHITE, RED } };
 static const u8 ENGC[10][2] = { { 0, 0 }, { YELLOW, 4 }, { RED, 5 }, { GREEN, 5 }, { PINK, 6 }, { GREYB, 7 }, { LGREY, 8 }, { WHITE, 9 }, { BLUE, 9 }, { YELLOW, 10 } };
 static const char *HEAD[7] = { ".s....s..", "srs..srs.", "reerreer.", "r0600600.", "r00000066", ".rrrr6660", "..rrrrr.." };
 static int pcode(char c) { switch (c) { case 's': return RDARK; case 'r': return RGREY; case 'e': return YELLOW; case '0': return INK; case '6': return WHITE; default: return CLEAR; } }
 static void craft_build(const u8 *lv, float t, int boost, int over) {
-  Surf *old = S_; S_ = &csurf; memset(cbuf, CLEAR, sizeof cbuf);
+  canvas(1);
   int px = CPX, py = CPY, wl = lv[U_WINGS], el = lv[U_ENGINE];
   /* far wing */
   if (wl) { int sp = 5 + wl * 1.4f, fl = (wl < 4 && sin_(t * 9) > 0) ? 1 : 0; int c1 = WINGC[wl][0], c2 = WINGC[wl][1];
@@ -722,20 +778,8 @@ static void craft_build(const u8 *lv, float t, int boost, int over) {
   if (wl) { int sp = 4 + wl, fl = (wl < 4 && sin_(t * 9 + 1) > 0) ? 1 : 0; int c1 = WINGC[wl][0], c2 = WINGC[wl][1];
     trif(px - 6, py - 1, px + 5, py - 1, px - 7 - sp / 2, py + 2 + sp * 6 / 10 + fl, c1); trif(px - 6, py - 1, px - 7 - sp / 2, py + 2 + sp * 6 / 10 + fl, px - 11 - sp / 2, py + 1 + sp * 6 / 10 + fl, c1);
     line(px - 7 - sp / 2, py + 2 + sp * 6 / 10 + fl, px - 11 - sp / 2, py + 1 + sp * 6 / 10 + fl, c2); }
-  S_ = old;
+  canvas(0);
 }
-/* rotate canvas onto screen; ghost = checker transparency */
-static void blit_rot(int sx, int sy, float ang, int sc, int flipy, int ghost, int sil) {
-  float c = cos_(ang), s = sin_(ang); int R2 = (int)(30 * sc);
-  for (int dy = -R2; dy <= R2; dy++) { int y = sy + dy; if ((unsigned)y >= SW_H) continue;
-    for (int dx = -R2; dx <= R2; dx++) { int x = sx + dx; if ((unsigned)x >= SW_W) continue; if (ghost && ((x + y) & 1)) continue;
-      /* screen y is down; world angle is counter-clockwise */
-      float u = (dx * c - dy * s) / sc, v = (dx * s + dy * c) / sc; if (flipy) v = -v;
-      int cx = CPX + (int)floor_(u + 0.5f), cy = CPY + (int)floor_(v + 0.5f);
-      if ((unsigned)cx >= CW || (unsigned)cy >= CH) continue; u8 k = cbuf[cy * CW + cx]; if (k == CLEAR) continue;
-      fb[y * SW_W + x] = sil ? (u8)sil : k; } }
-}
-
 static void draw_item(Item *it, int x, int y, int near) {
   int r = ISIZE[it->type]; float ph = it->ph / 40.f;
   switch (it->type) {
@@ -772,13 +816,7 @@ static void draw_world(void) {
   circf(262, 44, 10, cy > 30000 ? WHITE : PYELLOW); if (cy < 30000) ello(262, 44, 14, 14, PYELLOW);
   float gyf = SW_H / 2 + cy * s; int gy = gyf > 30000 ? 30000 : (int)gyf; int z = zone_at(cx);
   /* hills */
-  for (int li = 0; li < 2; li++) {
-    float dep = li ? 0.8f : 0.55f, amp = li ? 22.f : 32.f; int base = (int)(SW_H + (gy - SW_H) * dep) - li;
-    if (base - amp * 2 > SW_H) continue;
-    int col = li ? ZONES[z].g : ZONES[z].hill;
-    for (int x = 0; x < SW_W; x++) { float u = (cx * (li ? 0.3f : 0.12f) * minf(6, s) * 0.12f + x) / (li ? 50.f : 95.f); int top = base - (int)(amp + nz(u + li * 9) * amp * (li ? 0.6f : 1.1f));
-      for (int y = maxi(0, top); y < mini(SW_H, base + 60); y++) { if (li) fb[y * SW_W + x] = (u8)((BAYER[(y & 3) * 4 + (x & 3)] < 6) ? ZONES[z].hill : col); else fb[y * SW_W + x] = (u8)col; } }
-  }
+  hills(cx, s, gy, ZONES[z].g, ZONES[z].hill);
   /* decor clouds */
   if (cy < 14000) {
     float cs = maxf(500, 80 / s); i32 x0 = (i32)floor_((cx - SW_W / 2 / s) / cs), x1 = (i32)floor_((cx + SW_W / 2 / s) / cs) + 1;
@@ -895,7 +933,7 @@ static void draw_preview(int x0, int y0, int w, int h) {
   for (int y = y0; y < y0 + h; y++) ditherh(x0, x0 + w - 1, y, SKY, SAND, ((y - y0) * 17) / h);
   circf(x0 + w - 26, y0 + 22, 9, PYELLOW);
   draw_cloud(x0 + 30 + (int)(sin_(T * 0.2f) * 6), y0 + 22, 14, WHITE);
-  for (int x = x0; x < x0 + w; x++) { int t = y0 + h * 6 / 10 - (int)(nz((x - x0) / 25.f) * 8); for (int y = t; y < y0 + h; y++) pset(x, y, BROWN); }
+  for (int x = x0; x < x0 + w; x++) { int t = y0 + h * 6 / 10 - (int)(nz((x - x0) / 25.f) * 8); vfill(x, t, y0 + h, BROWN); }
   for (int i = 0; i < 7; i++) { int x = x0 + (int)(hash2(i, 2) * w), y = y0 + h * 6 / 10 + (int)(hash2(i, 4) * 10); static const u8 jc[4] = { RED, STEEL, WHITE, SLATE }; rectf(x - 5, y - 3, 10 + (int)(hash2(i, 8) * 8), 5, jc[i & 3]); }
   rectf(x0, y0 + h * 8 / 10, w, h - h * 8 / 10, DIRT); hline(x0, x0 + w - 1, y0 + h * 8 / 10, TAN);
   for (int i = 0; i < 3; i++) for (int j = 0; j < 3 - i; j++) ellf(x0 + 12 + j * 7 + i * 3, y0 + h * 8 / 10 - 3 - i * 4, 3, 2, INK);
@@ -1153,7 +1191,6 @@ static void scene_flight(u32 btn, u32 pr, float dt) {
 /* ================= public API ================= */
 void sw_init(uint32_t seed) {
   rs = seed | 1u; wheelAcc = 0; build_goals(); fresh_save();
-  for (int i = 0; i < 32; i++) { u32 c = PAL[i]; PAL565[i] = (u16)(((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F)); }
   scene = SC_WELCOME;
 }
 void sw_wheel(int ticks) { wheelAcc += ticks; }
@@ -1173,38 +1210,7 @@ void sw_tick(uint32_t btn, float dt) {
     case SC_RESULT: scene_result(pr); break; case SC_CONFIRM: scene_confirm(pr); break; case SC_COMBOS: scene_combos(pr); break;
   }
 }
-const uint8_t *sw_framebuffer(void) { return fb; }
-#define TILE 16
-#define TCX (SW_W / TILE)
-#define TCY (SW_H / TILE)
-static u32 (*tileHash__p)[TCX * TCY];
-#define tileHash (*tileHash__p)
- static int tilesValid = 0;
-void sw_force_full(void) { tilesValid = 0; }
 void sw_set_lowfx(int on) { lowfx = on; }
-int sw_dirty_rects(SwRect *out, int max) {
-  int n = 0, full = !tilesValid;
-  for (int ty = 0; ty < TCY; ty++) {
-    u8 d[TCX];
-    for (int tx = 0; tx < TCX; tx++) {
-      u32 hsh = 2166136261u; const u8 *p = fb + ty * TILE * SW_W + tx * TILE;
-      for (int r = 0; r < TILE; r++, p += SW_W) for (int q = 0; q < 16; q += 4) { u32 w; __builtin_memcpy(&w, p + q, 4); hsh = (hsh ^ w) * 0x9E3779B1u; hsh ^= hsh >> 15; }
-      u32 *slot = &tileHash[ty * TCX + tx]; d[tx] = (u8)(full || *slot != hsh); *slot = hsh;
-    }
-    for (int tx = 0; tx < TCX; tx++) {
-      if (!d[tx]) continue; int e = tx; while (e + 1 < TCX && d[e + 1]) e++;
-      int merged = 0; /* grow a rectangle from the row above with the same span */
-      for (int k = 0; k < n && !merged; k++) if (out[k].x == tx * TILE && out[k].w == (e - tx + 1) * TILE && out[k].y + out[k].h == ty * TILE) { out[k].h += TILE; merged = 1; }
-      if (!merged) { if (n >= max) full = 2; else { out[n].x = (u16)(tx * TILE); out[n].y = (u16)(ty * TILE); out[n].w = (u16)((e - tx + 1) * TILE); out[n].h = TILE; n++; } }
-      tx = e;
-    }
-  }
-  tilesValid = 1;
-  if (full == 2 || (full && max > 0)) { if (max < 1) return 0; out[0].x = 0; out[0].y = 0; out[0].w = SW_W; out[0].h = SW_H; return 1; }
-  return n;
-}
-const uint32_t *sw_palette(void) { return PAL; }
-const uint16_t *sw_palette565(void) { return PAL565; }
 uint8_t *sw_save_data(void) { return (uint8_t *)&SV; }
 uint32_t sw_save_size(void) { return sizeof SV; }
 int sw_save_dirty(void) { int d = dirty; dirty = 0; return d; }
@@ -1241,16 +1247,59 @@ void swt_goto_hangar(void) { scene = SC_HANGAR; sel = 0; }
 uint32_t swt_runs(void) { return SV.life[L_RUNS]; } uint32_t swt_cash(void) { return SV.cash; }
 #endif
 
+#endif /* !SW_NATIVE */
+
+#ifndef SW_VM
+const uint8_t *sw_framebuffer(void) { return fb; }
+#define TILE 16
+#define TCX (SW_W / TILE)
+#define TCY (SW_H / TILE)
+static u32 (*tileHash__p)[TCX * TCY];
+#define tileHash (*tileHash__p)
+ static int tilesValid = 0;
+void sw_force_full(void) { tilesValid = 0; }
+int sw_dirty_rects(SwRect *out, int max) {
+  int n = 0, full = !tilesValid;
+  for (int ty = 0; ty < TCY; ty++) {
+    u8 d[TCX];
+    for (int tx = 0; tx < TCX; tx++) {
+      u32 hsh = 2166136261u; const u8 *p = fb + ty * TILE * SW_W + tx * TILE;
+      for (int r = 0; r < TILE; r++, p += SW_W) for (int q = 0; q < 16; q += 4) { u32 w; __builtin_memcpy(&w, p + q, 4); hsh = (hsh ^ w) * 0x9E3779B1u; hsh ^= hsh >> 15; }
+      u32 *slot = &tileHash[ty * TCX + tx]; d[tx] = (u8)(full || *slot != hsh); *slot = hsh;
+    }
+    for (int tx = 0; tx < TCX; tx++) {
+      if (!d[tx]) continue; int e = tx; while (e + 1 < TCX && d[e + 1]) e++;
+      int merged = 0; /* grow a rectangle from the row above with the same span */
+      for (int k = 0; k < n && !merged; k++) if (out[k].x == tx * TILE && out[k].w == (e - tx + 1) * TILE && out[k].y + out[k].h == ty * TILE) { out[k].h += TILE; merged = 1; }
+      if (!merged) { if (n >= max) full = 2; else { out[n].x = (u16)(tx * TILE); out[n].y = (u16)(ty * TILE); out[n].w = (u16)((e - tx + 1) * TILE); out[n].h = TILE; n++; } }
+      tx = e;
+    }
+  }
+  tilesValid = 1;
+  if (full == 2 || (full && max > 0)) { if (max < 1) return 0; out[0].x = 0; out[0].y = 0; out[0].w = SW_W; out[0].h = SW_H; return 1; }
+  return n;
+}
+const uint32_t *sw_palette(void) { return PAL; }
+const uint16_t *sw_palette565(void) {
+  if (!PAL565[1]) for (int i = 0; i < 32; i++) { u32 c = PAL[i]; PAL565[i] = (u16)(((c >> 8) & 0xF800) | ((c >> 5) & 0x07E0) | ((c >> 3) & 0x001F)); }
+  return PAL565;
+}
+#ifdef SW_NATIVE
+static unsigned char *vm_mem;
+#include "vm.h"
+#endif
 /* B6: large zeroed arrays live in the app work memory (tools/port.py). */
 unsigned b6_bind(unsigned char *memory)
 {
   unsigned at = 0;
-  FL__p = (void *)(memory + at); at += (sizeof *FL__p + 15) & ~15u;
   tileHash__p = (void *)(memory + at); at += (sizeof *tileHash__p + 15) & ~15u;
   cbuf__p = (void *)(memory + at); at += (sizeof *cbuf__p + 15) & ~15u;
-  GOALS__p = (void *)(memory + at); at += (sizeof *GOALS__p + 15) & ~15u;
   fb__p = (void *)(memory + at); at += (sizeof *fb__p + 15) & ~15u;
   *(void **)&csurf = (void *)cbuf;
   *(void **)&scr = (void *)fb;
+#ifdef SW_NATIVE
+  vm_mem = memory + at; at += (VM_MEM + 15) & ~15u;
+#endif
   return at;
 }
+#endif

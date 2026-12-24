@@ -1,4 +1,4 @@
-# Switchback · v1
+# Switchback · v2
 
 An original one-button game in flat shapes for a 320x240 screen and an iPod-style click wheel. A red marble rolls along a narrow zigzag walkway of flat-shaded blocks that climbs the screen. Each press turns it to the other diagonal. Roll off the edge and the run ends. Blocks fall away behind you, gems give 3 points, and it rolls faster as the score climbs.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh switchback                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 switchback       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE switchback       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.switchback.b6dev` (ID `dev.switchback`).

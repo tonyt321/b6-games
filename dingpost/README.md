@@ -1,4 +1,4 @@
-# Dingpost · v1
+# Dingpost · v2
 
 A simple one-button strength tester game for a 320x240 screen and an iPod-style click wheel, in plain flat shapes. One button does the playing. The wheel only scrolls the menus.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh dingpost                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 dingpost       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE dingpost       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.dingpost.b6dev` (ID `dev.dingpost`).

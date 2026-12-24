@@ -71,3 +71,18 @@ On a computer: Left/Right drive, Space or Down drills, Up or Enter flies, Esc pa
 `gcc -std=c99 -DBL_TEST -O2 c/bl.c c/test/host.c -lm -o bltest`, then `./bltest shots` (38 screenshots as PPM),
 `./bltest dirty` (how much of the screen changes per frame, and a check of the partial updates),
 `./bltest bot 150` (autopilot plays until the Bell), `./bltest bot 300 endless` (keeps going into the deep).
+
+## Changes for B6
+
+The engine was 43 KB over the app's code slot. No features were removed.
+
+- `bl.c` has two halves. Drawing, tiles and light (`BL_HOT`) run natively. The
+  rules, menus, shops and screens (`BL_COLD`) are compiled by `gendata.py` into
+  RV32IM bytecode in `data.bin`, and the interpreter in `vm.h` runs them from
+  the app's work memory. The CPU never executes `data.bin` itself.
+- After changing `bl.c` or the import list in `main.c`, run
+  `python -I burrowlight/gendata.py`. It writes `data.bin` and `vm_gen.h`.
+- Desktop tests compile both halves as ordinary C, so test the interpreter in
+  the firmware simulator.
+- Generated tiles and the hill outline are cached, and the lamp light uses
+  whole numbers. A few pixels at the edge of the light can differ.

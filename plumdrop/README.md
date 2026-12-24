@@ -1,4 +1,4 @@
-# Plumdrop · v1
+# Plumdrop · v2
 
 A simple original catching game in flat shapes for a 320x240 screen and an iPod-style click wheel. Fruit drops from the leaves. Spin the wheel to slide the basket under it.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh plumdrop                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 plumdrop       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE plumdrop       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.plumdrop.b6dev` (ID `dev.plumdrop`).

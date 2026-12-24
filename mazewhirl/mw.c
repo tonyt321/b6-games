@@ -274,7 +274,7 @@ static float T, overT;
 #define LVL_WORD "MOST MAZES"
 static const char *const HELP[][4] = {
   { "HOW TO PLAY", "SPIN THE WHEEL TO TURN THE WHOLE MAZE. THE MARBLE ALWAYS ROLLS DOWN THE SCREEN.",
-    "ROLL IT FROM THE MIDDLE OUT THROUGH THE GOLD GAP IN THE RIM.", "EACH MAZE YOU ESCAPE ADDS TIME. WHEN THE CLOCK RUNS OUT THE RUN IS OVER. BACK PAUSES." },
+    "ROLL IT FROM THE MIDDLE OUT THROUGH THE GOLD GAP IN THE RIM.", "EACH MAZE YOU ESCAPE ADDS TIME. WHEN THE CLOCK RUNS OUT THE RUN IS OVER. << PAUSES." },
   { "GEMS", "BLUE GEMS HIDE IN DEAD ENDS. EACH ONE IS 25 POINTS AND 3 MORE SECONDS.",
     "A QUICK ESCAPE LEAVES MORE TIME FOR THE NEXT MAZE.", "THE MAZES GET BIGGER: THREE RINGS AT FIRST, UP TO SIX." } };
 #define NHELP 2
@@ -543,7 +543,7 @@ void mwt_report(void) {
 
 /* ================= shared screens: title, how to play, pause, game over ================= */
 static void fresh_save(void) { memset(&SV, 0, sizeof SV); SV.magic = MAGIC; SV.ver = VER; }
-static void fix_save(void) { if (SV.mute > 1) SV.mute = 0; }
+static void fix_save(void) { if (SV.mute > 1) SV.mute = 0; if (SV.best > 9999999u) SV.best = 0; if (SV.bestLvl > 9999u) SV.bestLvl = 0; }
 static int nav_step(int wh) { menuAcc += wh; int n = menuAcc / 3; menuAcc -= n * 3; return n; }
 static void begin_run(void) { fx_clear(); newBest = newLvl = 0; SV.runs++; dirty = 1; scene = SC_PLAY; menuAcc = 0; game_reset(); snd(4); }
 static void finish_run(void) {

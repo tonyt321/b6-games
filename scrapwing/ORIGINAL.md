@@ -73,3 +73,17 @@ and forward. Progress saves in the browser.
 `gcc -std=c99 -DSW_TEST c/sw.c c/test/host.c -lm -o swtest && ./swtest shots` plays scripted input and
 writes frames as PPM images; `./swtest bot` lets a simple autopilot play many runs, and `./swtest dirty` measures how much of the
 screen changes per frame and checks the partial updates.
+
+## Changes for B6
+
+The original is about 56 KB of code, more than the 32,512-byte app slot. Nothing
+was cut. The maths, drawing and per-pixel loops of `sw.c` are native; the rules,
+menus and scenes (`vm.c`) are compiled to RV32IM code in `data.bin`, which the
+small interpreter in `vm.h` runs. After changing `sw.c`, `vm.c` or `vmcalls.h`,
+run `python -B scrapwing/gendata.py`, then `sh tools/games.sh scrapwing`.
+
+The desktop test compiles all of `sw.c` directly. `test/vm.c` checks the
+interpreted build against it: every frame, sound cue and save byte must match.
+
+For speed, the hill noise uses a sine table and the craft rotation uses
+fixed-point steps. An edge pixel can differ from the original here and there.

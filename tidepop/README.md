@@ -4,11 +4,9 @@ An original pixel-art aim-and-pop colour matching game for a 320x240 screen and 
 
 Ported from the game pack. The engine is [tp.c](tp.c),
 unchanged except that `tools/port.py` moved its large arrays into the app's
-work memory. [main.c](main.c) connects it to B6 through
+work memory; its art, text and starting levels moved to `data.bin` (`gendata.py`), and its state to work memory. [main.c](main.c) connects it to B6 through
 [common/b6game.h](../common/b6game.h). The original notes are in
 [ORIGINAL.md](ORIGINAL.md).
-
-**Does not fit yet.** The code is 10476 bytes over the 32,512-byte app slot, so the kit builds no package. It passes the desktop test only.
 
 | Control | Action |
 | --- | --- |
@@ -30,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh tidepop                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 tidepop       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE tidepop       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.tidepop.b6dev` (ID `dev.tidepop`).

@@ -62,3 +62,14 @@ Space, Up or Enter press, Tab fine aim, Esc pauses.
 `gcc -std=c99 -DMP_TEST -O2 c/mp.c c/test/host.c -lm -o mptest`, then `./mptest shots` (screenshots as PPM),
 `./mptest bot <aim error> <power error> <tries>` (autopilot plays every hole), `./mptest round` (plays the three gardens as rounds),
 `./mptest dirty` (partial screen updates and a check that copying only those areas rebuilds the frame exactly).
+
+## Changes for B6
+
+- The palette, 18 holes, font, tortoise, star, ground tiles, help pages and ball
+  names moved to `data.bin`, outside the 32,512-byte code slot. Edit them in
+  `gendata.py` and run `python -I mossputt/gendata.py`. Its layout is `Data` in
+  `mp.c`.
+- Repeated text drawing shares small helpers, and some arrays live in the app's
+  work memory.
+- Nothing was cut. Screens, sounds and saves match the original frame for frame
+  in scripted play of every garden, hole and menu.

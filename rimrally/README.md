@@ -1,4 +1,4 @@
-# Rimrally · v1
+# Rimrally · v2
 
 A simple original game in flat shapes for a 320x240 screen and an iPod-style click wheel. A ball bounces inside a ring. Spin the wheel to swing the orange paddle round the ring and keep the ball in.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh rimrally                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 rimrally       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE rimrally       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.rimrally.b6dev` (ID `dev.rimrally`).

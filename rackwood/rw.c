@@ -291,6 +291,9 @@ static void cushion(Ball *b, float nx, float ny) {
 #ifdef RW_TEST
 static long stepCount = 0, stepBalls = 0;
 #endif
+/* A float's bits as an int: positive floats keep their order, so these comparisons need no soft float. */
+static int fbits(float x) { union { float f; i32 i; } u; u.f = x; return u.i; }
+#define FAR_(d) ((fbits(d) & 0x7fffffff) >= 0x41200000)   /* |d| >= 10, one ball width */
 static void tab_step(Tab *T, float h, Log *L) {
 #ifdef RW_TEST
   stepCount++; for (int i = 0; i < 16; i++) stepBalls += T->b[i].on && T->b[i].mv;
@@ -298,7 +301,9 @@ static void tab_step(Tab *T, float h, Log *L) {
   for (int i = 0; i < 16; i++) { Ball *b = &T->b[i]; if (!b->on || !b->mv) continue; friction(b, h); b->x += b->vx * h; b->y += b->vy * h; }
   for (int i = 0; i < 16; i++) { Ball *a = &T->b[i]; if (!a->on) continue;
     for (int j = i + 1; j < 16; j++) { Ball *c = &T->b[j]; if (!c->on || (!a->mv && !c->mv)) continue;
-      float dx = c->x - a->x, dy = c->y - a->y, d2 = dx * dx + dy * dy;
+      float dx = c->x - a->x; if (FAR_(dx)) continue;
+      float dy = c->y - a->y; if (FAR_(dy)) continue;
+      float d2 = dx * dx + dy * dy;
       if (d2 >= 4 * BR * BR || d2 < 1e-6f) continue;
       float d = sqrt_(d2), nx = dx / d, ny = dy / d, rel = (a->vx - c->vx) * nx + (a->vy - c->vy) * ny;
       if (rel > 0) {
@@ -310,6 +315,9 @@ static void tab_step(Tab *T, float h, Log *L) {
       float push = (2 * BR - d) * 0.5f + 0.01f; a->x -= push * nx; a->y -= push * ny; c->x += push * nx; c->y += push * ny;
     } }
   for (int i = 0; i < 16; i++) { Ball *b = &T->b[i]; if (!b->on || !b->mv) continue;
+    /* a ball's width clear of every rail: 25..295 by 51..181 */
+    int bx = fbits(b->x), by = fbits(b->y);
+    if (bx >= 0x41c80000 && bx <= 0x43938000 && by >= 0x424c0000 && by <= 0x43350000) continue;
     for (int s = 0; s < NSEG; s++) {
       float ax = SEG[s][0], ay = SEG[s][1], ex = SEG[s][2] - ax, ey = SEG[s][3] - ay, l2 = ex * ex + ey * ey;
       float t = ((b->x - ax) * ex + (b->y - ay) * ey) / l2; t = clampf(t, 0, 1);

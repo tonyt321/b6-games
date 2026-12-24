@@ -1,4 +1,4 @@
-# Shardring · v1
+# Shardring · v2
 
 An original pixel-art game for a 320x240 screen and an iPod-style click wheel. A ball bounces inside a round arena. Rings of coloured shards sit round a stone core in the middle. Spin the wheel to swing a curved paddle round the rim, keep the ball in, and break every shard to clear the level.
 
@@ -28,7 +28,7 @@ From the native-apps root in Git Bash:
 
 ```sh
 sh tools/games.sh shardring                      # package, desktop test, screenshots
-sh tools/sim.sh 8063b45a36327f91 shardring       # firmware simulator, disposable card
+sh tools/sim.sh IMAGE shardring       # firmware simulator, disposable card
 ```
 
 The package is `dist/Apps/dev.shardring.b6dev` (ID `dev.shardring`).

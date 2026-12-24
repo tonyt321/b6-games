@@ -278,7 +278,7 @@ static float T, overT;
 #define LVL_WORD "BEST LEVEL"
 static const char *const HELP[][4] = {
   { "HOW TO PLAY", "SPIN THE WHEEL TO SWING THE PADDLE ROUND THE RIM. ONE TURN OF THE WHEEL IS ONE TURN OF THE PADDLE.",
-    "KEEP THE BALL IN THE RING. IT BREAKS THE COLOURED SHARDS ROUND THE STONE IN THE MIDDLE.", "BREAK EVERY SHARD TO CLEAR THE LEVEL. THREE BALLS. BACK PAUSES." },
+    "KEEP THE BALL IN THE RING. IT BREAKS THE COLOURED SHARDS ROUND THE STONE IN THE MIDDLE.", "BREAK EVERY SHARD TO CLEAR THE LEVEL. THREE BALLS. << PAUSES." },
   { "SHARDS", "GREY SHARDS TAKE TWO HITS. GOLD SHARDS MAKE YOUR PADDLE WIDER FOR A WHILE.",
     "BREAK SEVERAL SHARDS BEFORE THE BALL COMES BACK TO YOU FOR BIGGER POINTS.", "FROM LEVEL 3 THE RINGS TURN, AND EACH LEVEL THE BALL IS A LITTLE FASTER." } };
 #define NHELP 2
@@ -562,7 +562,7 @@ void srt_report(void) {
 
 /* ================= shared screens: title, how to play, pause, game over ================= */
 static void fresh_save(void) { memset(&SV, 0, sizeof SV); SV.magic = MAGIC; SV.ver = VER; }
-static void fix_save(void) { if (SV.mute > 1) SV.mute = 0; }
+static void fix_save(void) { if (SV.mute > 1) SV.mute = 0; if (SV.best > 9999999u) SV.best = 0; if (SV.bestLvl > 9999) SV.bestLvl = 0; }   /* a damaged save must not overflow the text buffers */
 static int nav_step(int wh) { menuAcc += wh; int n = menuAcc / 3; menuAcc -= n * 3; return n; }
 static void begin_run(void) { fx_clear(); newBest = newLvl = 0; SV.runs++; dirty = 1; scene = SC_PLAY; menuAcc = 0; game_reset(); snd(4); }
 static void finish_run(void) {
