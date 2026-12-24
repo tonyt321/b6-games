@@ -109,3 +109,8 @@ data, for example `--data goldwake/data.bin`. `tools/sim.sh` and `tools/perf.sh`
 firmware's simulator, which is not public.
 
 Raise `version.txt` when a game changes; the App Store only offers higher versions.
+
+## License
+
+Everything here, the games and the kit, is free to use, change, share and sell under the
+[MIT License](LICENSE). Keep the license text with copies of the code.

@@ -452,6 +452,11 @@ You only need this to write your own tools. All numbers are little-endian.
 zeros, file size (4) and SHA-256 of the file (32). The file itself is stored beside it as
 the SHA-256 in lowercase hexadecimal with `.bin` at the end.
 
+## License
+
+The kit and the examples are under the [MIT License](../LICENSE). Copy from them as you like,
+also for apps that you sell. The license of your own app is up to you.
+
 ## Work on the kit
 
 `python sdk/test_sdk.py` tests the kit, the preview and the examples in about 15 seconds.
