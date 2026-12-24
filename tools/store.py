@@ -25,7 +25,7 @@ def main():
     for path in files:
         data = path.read_bytes()
         magic, game, version, _, ident, name, _ = HEADER.unpack_from(data)
-        if magic != b'B6DEV\2' or not re.fullmatch(rb'dev\.[a-z0-9][a-z0-9.-]*\0+', ident) \
+        if magic not in (b'B6DEV\2', b'B6DEV\3') or not re.fullmatch(rb'dev\.[a-z0-9][a-z0-9.-]*\0+', ident) \
                 or not re.fullmatch(rb'[ -~]+\0+', name) or not version or ident in seen:
             sys.exit(f'{path.name}: bad header or repeated ID')
         seen.add(ident)

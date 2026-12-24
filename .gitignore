@@ -3,3 +3,7 @@ dist/
 *.ppm
 *.png
 __pycache__/
+.b6-saves/
+/shots/
+*.b6dev
+world.bin

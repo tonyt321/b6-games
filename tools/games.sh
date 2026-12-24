@@ -7,6 +7,10 @@
 # (setarch -R); otherwise ASan crashes at random under this WSL.
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.." || exit 1
+KIT=sdk/kit.py INCLUDE=sdk
+[ -f $KIT ] || KIT=../firmware/apps/kit.py INCLUDE=../firmware/components/b6_os/include
+LINUX=; command -v wsl.exe >/dev/null && LINUX="wsl.exe -d Ubuntu --exec"
+command -v python >/dev/null || python() { python3 "$@"; }
 SCRIPT=${SCRIPT:-"wait:1500 shot:a select wait:1500 shot:b rand:20000 shot:c rand:20000 shot:d menu"}
 games="$*"
 [ -n "$games" ] || games=$(for f in */ORIGINAL.md; do dirname "$f"; done)
@@ -19,10 +23,10 @@ one() {
   rm -f "$out"/*.ppm "$out"/*.png "$out/test" "$out/result.txt" "$out/test.log"
   data=; hostdata=; [ -f "$g/data.bin" ] && data="--data $g/data.bin" && hostdata="-DGAME_DATA=\"$g/data.bin\""
   python -I tools/sfx.py "$g" >/dev/null
-  size=$(python -B -S ../firmware/apps/kit.py dev "$g/main.c" --id "dev.$g" --name "$name" --game $data --version "$(cat "$g/version.txt")" --output dist/Apps 2>"$out/kit.log" | sed -n 's/.*(\([0-9]*\) bytes.*/\1/p')
+  size=$(python -B -S $KIT dev "$g/main.c" --id "dev.$g" --name "$name" --game $data --version "$(cat "$g/version.txt")" --output dist/Apps 2>"$out/kit.log" | sed -n 's/,//g; s/.*(\([0-9]*\) bytes.*/\1/p; s/.*: \([0-9]*\) of 32512 .*/\1/p')
   [ -n "$size" ] || size="FAILED($(grep -m1 -oE 'overflowed by [0-9]+ bytes|undefined reference to `[^`]*|error: [^[]*' "$out/kit.log"))"
   echo "$size" > "$out/size.txt"
-  wsl.exe -d Ubuntu --exec gcc -std=c11 -O1 -g -w -fsanitize=address,undefined -I../firmware/components/b6_os/include \
+  $LINUX gcc -std=c11 -O1 -g -w -fsanitize=address,undefined -I$INCLUDE \
        "-DGAME=\"../$g/main.c\"" $hostdata common/host_test.c -lm -o "$out/test" 2>"$out/gcc.log"
 }
 
@@ -32,7 +36,7 @@ check() {
   out=build/games/$g
   size=$(cat "$out/size.txt")
   if [ -f "$out/test" ]; then
-    result=$(wsl.exe -d Ubuntu --exec sh -c "timeout 300 setarch -R ./$out/test $out '$SCRIPT' 2>&1 >$out/result.txt | head -c 20000 >$out/test.log; cat $out/result.txt" | tail -1)
+    result=$($LINUX sh -c "timeout 300 setarch -R ./$out/test $out '$SCRIPT' 2>&1 >$out/result.txt | head -c 20000 >$out/test.log; cat $out/result.txt" | tail -1)
     [ -n "$result" ] || result="CRASH $(grep -m1 -E 'ERROR|runtime error|PROBLEM' "$out/test.log")"
     (cd "$out" && magick montage a_full.ppm b_full.ppm c_full.ppm d_full.ppm -tile 4x -geometry +2+2 full.png 2>/dev/null
      magick montage a.ppm b.ppm c.ppm d.ppm -tile 4x -geometry +2+2 shown.png 2>/dev/null)

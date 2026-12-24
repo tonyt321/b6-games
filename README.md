@@ -16,6 +16,16 @@ On older firmware, turn on **Settings → Developer Apps** and copy the `.b6dev`
 files from the [latest release](https://github.com/tonyt321/b6-games/releases/latest)
 to `/Apps` on the card.
 
+## Make your own game or app
+
+**[The guide](sdk/README.md) has everything you need**: the kit, a preview that runs on your
+PC, five small examples and how to publish in the App Store from your own GitHub repository.
+
+```sh
+python sdk/play.py sdk/examples/rally/main.c --game     # play it in a window
+python sdk/kit.py dev sdk/examples/rally/main.c --name Rally --id dev.yourname-rally --game
+```
+
 ## Games
 
 Tested on simulator image `adbdc4f748078b88`, not on a real board.
@@ -86,14 +96,16 @@ In some games, leaving with Menu in the middle of a run drops that run's score.
 
 ## Build
 
-Needs the B6 firmware checkout beside this folder (`../firmware`, for
-`apps/kit.py`, `b6_app.h` and the simulator) and the ESP-IDF RISC-V compiler.
+[Set up the compilers](sdk/README.md#set-up) first.
 
 ```sh
-sh tools/games.sh                       # packages in dist/Apps, desktop test
-sh tools/sim.sh IMAGE batterflip        # firmware simulator
-python -I tools/readme.py batterflip    # regenerate a README
-python -I tools/store.py OUT dist/Apps/dev.batterflip.b6dev   # App Store files
+python sdk/play.py batterflip/main.c --game     # play one on the PC
+sh tools/games.sh                               # packages in dist/Apps, desktop test
+python sdk/kit.py source OUT dist/Apps          # App Store files
 ```
+
+Burrowlight, Goldwake, Mossputt, Rackwood, Scrapwing, Springstep and Tidepop also need their
+data, for example `--data goldwake/data.bin`. `tools/sim.sh` and `tools/perf.sh` run the
+firmware's simulator, which is not public.
 
 Raise `version.txt` when a game changes; the App Store only offers higher versions.
