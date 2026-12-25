@@ -95,7 +95,7 @@ Good places to continue:
 | [rally](examples/rally/main.c) | A complete paddle game that redraws only what changed |
 | [scroll-world](examples/scroll-world/main.c) | A 4 MB landscape streamed from the card |
 
-The [36 games](../README.md) in this repository are larger examples. They were
+The [37 games](../README.md) in this repository are larger examples. They were
 written as separate engines, and [common/b6game.h](../common/b6game.h) connects
 each one to the player: held buttons, partial redraws, full screen, sound cues
 and saves. Use it if you port an engine that draws 320 × 240 pixels with a palette.

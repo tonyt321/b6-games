@@ -75,7 +75,7 @@ sh tools/games.sh                               # packages in dist/Apps, desktop
 python sdk/kit.py source OUT dist/Apps          # App Store files
 ```
 
-Burrowlight, Goldwake, Mossputt, Rackwood, Scrapwing, Springstep and Tidepop also need their
+Burrowlight, Goldwake, Linesong, Mossputt, Rackwood, Scrapwing, Springstep and Tidepop also need their
 data, for example `--data goldwake/data.bin`. `tools/sim.sh` and `tools/perf.sh` run the
 firmware's simulator, which is not public.
 

@@ -1,6 +1,6 @@
 # B6 game pack
 
-36 small games made elsewhere for a 320 × 240 click-wheel player, ported to B6
+37 small games made elsewhere for a 320 × 240 click-wheel player, ported to B6
 native apps. Each folder holds the game's engine, its notes (`ORIGINAL.md`), a
 generated `README.md` and a `main.c` that joins it to B6 through
 [common/b6game.h](common/b6game.h).
@@ -56,6 +56,7 @@ Tested on simulator image `adbdc4f748078b88`, not on a real board.
 | [Kindlekeep](kindlekeep/README.md) | `dev.kindlekeep` | 2 | 24,228 | — | pass | pass | 33 (max 69) |
 | [Laneshift](laneshift/README.md) | `dev.laneshift` | 2 | 13,344 | — | pass | pass | 33 |
 | [Lanternloop](lanternloop/README.md) | `dev.lanternloop` | 2 | 26,328 | — | pass | pass | 33 |
+| [Linesong](linesong/README.md) | `dev.linesong` | 1 | 28,512 | 45,208 | pass | not run | — |
 | [Mazewhirl](mazewhirl/README.md) | `dev.mazewhirl` | 2 | 19,276 | — | pass | pass | 33 (max 43) |
 | [Mossputt](mossputt/README.md) | `dev.mossputt` | 1 | 27,688 | 10,496 | pass | pass | 33 |
 | [Plumdrop](plumdrop/README.md) | `dev.plumdrop` | 2 | 13,756 | — | pass | pass | 33 |
@@ -83,6 +84,8 @@ the screen scroll (about 47 ms), Rackwood for about two seconds while a rival
 plans a shot (about 68 ms), and Kindlekeep, Shardring and Skimring for a moment
 after opening.
 
+Linesong has not been run in the simulator or timed yet.
+
 In some games, leaving with Menu in the middle of a run drops that run's score.
 
 ## Controls
@@ -104,7 +107,7 @@ sh tools/games.sh                               # packages in dist/Apps, desktop
 python sdk/kit.py source OUT dist/Apps          # App Store files
 ```
 
-Burrowlight, Goldwake, Mossputt, Rackwood, Scrapwing, Springstep and Tidepop also need their
+Burrowlight, Goldwake, Linesong, Mossputt, Rackwood, Scrapwing, Springstep and Tidepop also need their
 data, for example `--data goldwake/data.bin`. `tools/sim.sh` and `tools/perf.sh` run the
 firmware's simulator, which is not public.
 
